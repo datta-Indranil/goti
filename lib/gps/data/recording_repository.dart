@@ -47,6 +47,7 @@ class RecordingRepository {
     required DateTime start,
     required String visibility,
     String activityType = 'ride',
+    String source = 'recorded',
   }) => _db
       .into(_db.activities)
       .insert(
@@ -59,6 +60,7 @@ class RecordingRepository {
           clientUpdatedAt: _nowUtc,
           visibility: Value(visibility),
           activityType: Value(activityType),
+          source: Value(source),
           syncState: Value(userId == null ? 'local_only' : 'pending'),
         ),
       );

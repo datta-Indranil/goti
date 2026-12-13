@@ -166,6 +166,13 @@ class _ProgressLinks extends ConsumerWidget {
                     : '${goals.length} active',
                 route: Routes.goals,
               ),
+              const Divider(height: 1),
+              const _LinkTile(
+                icon: Icons.folder_open_outlined,
+                title: 'Your data',
+                subtitle: 'Export, import GPX, delete',
+                route: Routes.data,
+              ),
             ],
           ),
         ),

@@ -8,6 +8,7 @@ import '../../features/auth/presentation/password_reset_screens.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
+import '../../features/data/presentation/data_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/planned/presentation/planned_feature_screen.dart';
@@ -178,6 +179,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'goals',
                     builder: (context, state) => const GoalsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'data',
+                    builder: (context, state) => const DataScreen(),
                   ),
                 ],
               ),

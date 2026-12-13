@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -12,9 +14,12 @@ import '../../../core/domain/activity_visibility.dart';
 import '../../../core/router/app_gate.dart';
 import '../../../core/units/units.dart';
 import '../../../core/validation/validators.dart';
+import '../../../files/activity_files.dart';
+import '../../../files/file_exporter.dart';
 import '../../../gps/application/recorder_controller.dart';
 import '../../../gps/domain/geo.dart';
 import '../../../sync/sync_providers.dart';
+import '../../data/presentation/data_screen.dart';
 import '../../record/presentation/route_map.dart';
 import '../../settings/application/settings_providers.dart';
 import 'activity_charts.dart';
@@ -127,6 +132,7 @@ class _Summary extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Activity'),
         actions: [
+          _ExportGpxButton(activity: activity),
           IconButton(
             tooltip: 'Delete activity',
             icon: const Icon(Icons.delete_outline),
@@ -209,6 +215,52 @@ class _Summary extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+final _hasTrackProvider = FutureProvider.family<bool, String>(
+  (ref, id) => ref.watch(activityFilesProvider).hasTrack(id),
+);
+
+class _ExportGpxButton extends ConsumerWidget {
+  const _ExportGpxButton({required this.activity});
+
+  final LocalActivity activity;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasTrack = ref.watch(_hasTrackProvider(activity.id)).value ?? false;
+    if (!hasTrack) return const SizedBox.shrink();
+    return Builder(
+      builder: (buttonContext) => IconButton(
+        tooltip: 'Export GPX',
+        icon: const Icon(Icons.ios_share),
+        onPressed: () async {
+          final origin = shareOriginOf(buttonContext);
+          try {
+            final gpx = await ref
+                .read(activityFilesProvider)
+                .gpxFor(activity.id);
+            final name = ActivityFiles.gpxFileName(activity);
+            final outcome = await ref
+                .read(fileExporterProvider)
+                .export(
+                  fileName: name,
+                  bytes: utf8.encode(gpx),
+                  mimeType: 'application/gpx+xml',
+                  shareOrigin: origin,
+                );
+            if (context.mounted && outcome == ExportOutcome.saved) {
+              showGotiSnackBar(context, 'Saved $name');
+            }
+          } on Object {
+            if (context.mounted) {
+              showGotiSnackBar(context, "The GPX file couldn't be created.");
+            }
+          }
+        },
       ),
     );
   }

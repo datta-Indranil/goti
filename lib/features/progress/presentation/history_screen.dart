@@ -13,6 +13,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/providers.dart';
 import '../../../core/units/units.dart';
+import '../../data/presentation/data_screen.dart';
 import '../../settings/application/settings_providers.dart';
 import 'progress_widgets.dart';
 
@@ -66,6 +67,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       appBar: AppBar(
         title: const Text('Activities'),
         actions: [
+          IconButton(
+            tooltip: 'Import a GPX ride',
+            icon: const Icon(Icons.upload_file_outlined),
+            onPressed: () => runGpxImport(context, ref),
+          ),
           IconButton(
             tooltip: _view == _View.list ? 'Calendar view' : 'List view',
             icon: Icon(

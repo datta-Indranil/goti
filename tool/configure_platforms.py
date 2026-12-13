@@ -132,7 +132,31 @@ edit_plist(
     },
 )
 
+# Phase 3: GPX import. iOS has no system type for .gpx, so the file picker can
+# only offer GPX files once the app declares the type.
+GPX_TYPE = {
+    "UTImportedTypeDeclarations": [
+        {
+            "UTTypeIdentifier": "com.topografix.gpx",
+            "UTTypeDescription": "GPS Exchange Format",
+            "UTTypeConformsTo": ["public.xml"],
+            "UTTypeTagSpecification": {
+                "public.filename-extension": ["gpx"],
+                "public.mime-type": ["application/gpx+xml"],
+            },
+        }
+    ],
+}
+edit_plist(ROOT / "ios/Runner/Info.plist", "GPX file type (import)", GPX_TYPE)
+
 # --- macOS ---------------------------------------------------------------------------
+for name in ("DebugProfile.entitlements", "Release.entitlements"):
+    edit_plist(
+        ROOT / "macos/Runner" / name,
+        "sandbox: save exports to a user-chosen file (Phase 3)",
+        {"com.apple.security.files.user-selected.read-write": True},
+    )
+edit_plist(ROOT / "macos/Runner/Info.plist", "GPX file type (import)", GPX_TYPE)
 for name in ("DebugProfile.entitlements", "Release.entitlements"):
     edit_plist(
         ROOT / "macos/Runner" / name,
