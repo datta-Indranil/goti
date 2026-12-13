@@ -80,7 +80,7 @@ Launch ─► [not onboarded] /onboarding  (Welcome → Privacy & offline → Un
                 └─ "Use without an account" ─► guest mode
        ─► Shell
             ├─ Home        /home                 weekly snapshot, recent rides, records, goals
-            │    └─ /home/activity/:id          (P3) activity detail
+            │    └─ /activity/:id               activity summary (top level, opened from anywhere)
             ├─ Explore     /explore              (P4) map, route discovery, saved routes
             │    ├─ /explore/plan               (P4) route planner
             │    └─ /explore/route/:id          (P4)
@@ -89,12 +89,13 @@ Launch ─► [not onboarded] /onboarding  (Welcome → Privacy & offline → Un
             │    └─ /community/athlete/:id      (P5)
             └─ Profile     /profile              profile header, stats, shortcuts
                  ├─ /profile/edit               name, username, bio, city, photo
-                 ├─ /profile/settings           units, default visibility, privacy, account
-                 ├─ /profile/activities         (P3) history: list + calendar + filters
-                 ├─ /profile/analytics          (P3) 7D/30D/3M/6M/1Y/All
-                 ├─ /profile/records            (P3) best efforts
-                 ├─ /profile/goals              (P3)
-                 └─ /profile/data               (P3) GPX/CSV/JSON export, delete account
+                 ├─ /profile/settings           units, default visibility, privacy, sync, account
+                 │    └─ /profile/settings/sync  sync issues
+                 ├─ /profile/activities         history: list + calendar + search, filters, sort
+                 ├─ /profile/analytics          7D/30D/3M/6M/1Y/All with previous-period changes
+                 ├─ /profile/records            best efforts, personal bests, achievements
+                 ├─ /profile/goals              goals with progress and history
+                 └─ /profile/data               export (zip/CSV/JSON), GPX import, delete account
 ```
 
 ### Desktop (≥ 840 px): left sidebar, main content, optional right panel (≥ 1200 px)
@@ -105,12 +106,14 @@ Sidebar entries are Dashboard · Explore · Record¹ · Community · Profile, fo
 
 ### Phase 1 honesty rule
 
-Destinations whose features belong to later phases render a clearly labelled "Not built yet — arrives in Phase N" panel. It has no buttons that pretend to work. Phase 1 ships these working screens:
+Destinations whose features belong to later phases render a clearly labelled "Not built yet — arrives in Phase N" panel. It has no buttons that pretend to work. As of Phase 3 only **Explore** (Phase 4) and **Community** (Phase 5) use it; every other screen in the map above works.
 
-- onboarding
-- sign-in, sign-up, verification, forgot password and reset password
-- Home, with the empty state driven by real local queries
-- Profile, Edit profile and Settings
+Phase 3 design notes:
+
+- Decreases against the previous period are shown in grey, not red: riding less isn't a failure.
+- Chart axes use round steps (1-2-2.5-5 × 10ⁿ). Every chart has a text alternative for screen readers.
+- Calendar days show a dot whose size follows the day's distance, so busy days stand out without numbers.
+- Imported rides carry a small "GPX" badge in lists.
 
 ## 4. Screen specifications (Phase 1)
 

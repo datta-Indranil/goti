@@ -37,6 +37,12 @@ Verified on 2026-12-11 against the pub.dev package API and Flutter release notes
 | geolocator | ^14.2.0 | 2026-12-07 | MIT | Location stream. Android foreground service, iOS background mode (added in Phase 2b) |
 | permission_handler | ^13.1.1 | 2026-12-07 | MIT | Android 13+ notification permission for the recording notification (Phase 2b) |
 | maplibre | ^0.4.1 | 2026-12-02 | MIT | Live and summary route maps on Android, iOS, macOS and Windows (Phase 2b). Needs iOS 15+ and macOS 14.3+ |
+| fl_chart | ^1.3.2 | 2026-11-27 | MIT | Analytics bars and ride elevation/speed lines (Phase 3). Still imports in-SDK Material, covered by the compatibility bridge |
+| share_plus | ^13.3.1 | 2026-10-01 | BSD-3 | Phones: hand exports to the share sheet (Phase 3) |
+| file_selector | ^1.1.0 | 2025-11-21 | BSD-3 | Desktop save dialog; GPX file picker on all platforms (Phase 3) |
+| xml | ^7.2.0 | 2026-12-04 | MIT | GPX writing and parsing (Phase 3). No external entity resolution |
+| archive | ^4.7.1 | 2026-11-13 | MIT | Zip for the full data export (Phase 3) |
+| path | ^1.9.1 | 2024-10-17 | BSD-3 | File names for exports (Phase 3) |
 
 ## Dev dependencies
 
@@ -49,6 +55,8 @@ Verified on 2026-12-11 against the pub.dev package API and Flutter release notes
 | flutter_lints | ^6.0.0 | Latest release (May 2025) |
 | mocktail | ^1.0.5 | Fakes for repositories |
 
+Edge Function: Deno 2.x with `npm:@supabase/supabase-js@2` (2.120 at the time of writing). Tests use only `node:assert`, so they run without network access.
+
 The resolved intersection is **analyzer 14.3–14.x, build 5.0.x**. All four generators accept it.
 
 ## Added in later phases (checked now, not yet in pubspec)
@@ -57,7 +65,6 @@ Rule 12 says no dependencies before they are needed. These are planned:
 
 | Package | Version seen | Phase | Purpose |
 |---|---|---|---|
-| fl_chart | 1.3.2 (2026-11-27) | 3 | Charts (still on `package:flutter/material.dart`, hence the compatibility bridge) |
 | dio | 5.11.1 (2026-09-04) | 4 | Routing-engine and elevation HTTP clients with cancellation and retries. Supabase calls go through supabase_flutter's own client, so Dio is not needed before Phase 4 |
 | connectivity_plus | — | 2 | Sync trigger hints only. Reachability is decided by real requests |
 

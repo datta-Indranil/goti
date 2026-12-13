@@ -68,6 +68,33 @@
 
 The 115 tests include 9 golden cases and 1 fixture-presence check. Earlier reports estimated "107 + 9 golden" before anything had run; 115 is the measured count.
 
+## Run 5 — 2026-12-13 (Phase 3, Flutter 3.50.3, Linux x64)
+
+| Suite | Result | How |
+|---|---|---|
+| `flutter analyze` | ✅ **No issues** | |
+| `dart format --set-exit-if-changed` | ✅ clean | |
+| `flutter test` | ✅ **195 pass**, 12 skipped (the screenshot renders, which run only with `GOTI_SCREENSHOTS=1`) | 33 test files |
+| Calendar maths in other time zones | ✅ 43 / 43 analytics and screen tests pass under `TZ=America/New_York`, `Asia/Dhaka`, `Europe/London` and `Australia/Lord_Howe` (a 30-minute DST shift). The TZ variable was confirmed to reach the test process | `TZ=… flutter test test/analytics test/features/progress` |
+| Local database upgrade v2 → v3 | ✅ The upgraded schema equals the v3 snapshot exactly, and existing rides and points survive | `drift_dev` schema snapshots in `drift_schemas/` + `SchemaVerifier` |
+| Best efforts | ✅ Match an independent O(n²) reference on 200 random rides (exact to the millisecond), and a 0.25 m grid search finds no faster window | `test/analytics/best_efforts_test.dart` |
+| Multi-device sync | ✅ 11 scenarios between two simulated devices and an in-memory server that applies the SQL rules: ride appears on the other device with the recording device's best efforts; track downloads on open (and waits when offline); last-writer-wins edits; deletes propagate; unsent edits survive a remote delete as a conflict; cursors don't skip rows sharing a timestamp (page size 1); no cross-account mixing; goals create, edit and delete across devices | `test/sync/multi_device_sync_test.dart` |
+| GPX round trip | ✅ Exported rides re-import through the GPS engine at 0.4–3.3 % of the original distance on 6 realistic fixtures. Larger differences appear only on the synthetic edge-case track (137 m, −18 %) and the bad-first-fix track (−5 %), because GPX carries no Doppler speed or accuracy | `test/files/activity_files_test.dart` + a one-off probe |
+| CSV export safety | ✅ RFC 4180 quoting; cells starting with `= + - @` are neutralised against spreadsheet formula injection | |
+| SQL | ✅ **75 / 75** assertions in 4 files. New: `tombstones.test.sql` (12): owner-only idempotent delete, points and statistics removed, tombstones can't be resurrected, the owner can pull them and others can't, goal tombstones, clients can't purge | `run_local.sh` on PostgreSQL 16.15 |
+| SQL mutation check | ✅ Removing the keep-tombstone trigger makes "a tombstone stays deleted" fail | temporary edit, restored |
+| Edge Function `delete-account` | ✅ **7 / 7** Deno tests (storage first, then the user; pages past 100 objects; 401 without a valid token; explicit confirmation required; a storage or auth failure leaves the account intact and is reported). `deno check index.ts` passes against supabase-js 2.120 | Deno 2.9.9 |
+| Platform configuration | ✅ GPX file type declared for iOS/macOS, macOS save entitlement; a second run reports all 24 items OK | `configure_platforms.py` |
+| Platform builds | ⛔ Not run here (see run 4). CI builds Android, iOS, macOS and Windows | |
+| Device tests | ⛔ Not run | |
+
+### Found and fixed in this run
+
+- **Retry back-off could round to "now".** Jitter could be under one second, but the database stores times to the second, so a retry could be scheduled immediately. The minimum is now 1 s, and a 200-seed test checks the bounds. The original test had been flaky (about 1 in 30).
+- **Deletes were hard deletes on the server**, although the sync design specifies tombstones. Other devices could never learn about a delete. Now `public.delete_activity` leaves a tombstone, removes points and statistics, and a trigger keeps tombstones deleted.
+- **Profile chart thinning drifted** (278 points instead of about 300 on a long ride). It now snaps to a fixed distance grid.
+- **Chart axes showed values like 2.9 / 93.3.** They now use 1-2-2.5-5 steps.
+
 ## Still required to accept Phases 1–2
 
 `supabase db reset` + `run_against.sh` (PostGIS migrations), the CI platform builds, and the 📱 items in ROADMAP.md.

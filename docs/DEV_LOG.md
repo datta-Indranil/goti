@@ -75,3 +75,27 @@ The user asked to continue through building and testing, and to leave publishing
 
 **Not done / next**
 - Run `tool/bootstrap.sh` on a Flutter machine. Fix anything `flutter analyze` or `flutter test` reports. Verify the spatial migration on a Supabase stack. Do the device checks. Then start Phase 2.
+
+## Session 4 — 2026-12-13: first compile, then Phase 3
+
+**First compile.** With pub.dev and Google storage allowed, Flutter 3.50.3 was installed. `flutter create` + the platform script, `pub get` (199 packages), code generation, then `flutter analyze`: 6 findings and no errors on code that had never been compiled. All 115 tests passed first time, including the 9 golden GPS rides. Platform folders and `pubspec.lock` are now committed. Android builds need Gradle/Maven hosts that remain blocked, so CI builds all four platforms instead.
+
+**Screens without a device.** `test/screenshots` renders real screens with the real Inter and Material icon fonts to PNG. Used to review every new screen; it caught odd chart axis values and noisy "no earlier data" labels.
+
+**Decisions**
+- Analytics, records, goals and achievements are pure Dart (`lib/analytics/domain`), computed from local rides, so they work offline and in guest mode, and are unit-testable without Flutter.
+- Best efforts use two two-pointer sweeps (window start on a point, then end on a point), which is exact for piecewise-linear time and O(n). Checked against an O(n²) reference. Efforts never span a pause.
+- Analytics periods: 7D/30D rolling days, 3M/6M as 13/26 ISO weeks, 1Y as 12 calendar months, All monthly (yearly beyond 3 years). All calendar arithmetic uses local calendar fields, never 24-hour multiples. CI repeats the tests in New York and Dhaka.
+- Achievements count only rides recorded with GOTI; imported GPX counts for records and analytics but not achievements (an imported file can't be verified).
+- Decreases are grey, not red.
+- Local rows are scoped to the signed-in account plus device-only rides, so a shared device doesn't mix accounts.
+- Server deletes became tombstones (the design said so; the Phase 2b code hard-deleted). Points and statistics go immediately; a trigger keeps tombstones deleted; an optional pg_cron purge removes them after 90 days.
+- Pulled rides keep the recording device's totals and best efforts. Their tracks download on open; per-point distance is recomputed for charts only.
+- A ride deleted elsewhere while it has unsent edits here is never silently removed; the user decides.
+- Account deletion: an Edge Function holding the only server-side key. The device's data changes only after the server confirms, and the user chooses keep or erase.
+- Photos moved to Phase 5, where they are shown to others.
+- SQLCipher deferred (key management and recording write overhead); reasons in SECURITY_PRIVACY.
+
+**Bugs found by the new tests:** retry back-off could round to "now" (flaky test, real issue), chart thinning drift, and the hard-delete/tombstone mismatch above.
+
+**Verified:** 195 Flutter tests, 75 SQL assertions, 7 Deno tests, 4 time zones, schema upgrade snapshot. **Not verified:** live Supabase, platform builds, devices.

@@ -50,9 +50,25 @@ Acceptance highlights:
 - No data loss when the app is killed mid-ride: raw samples persist and recovery is offered
 - An offline ride syncs exactly once after reconnecting
 
-## Phase 3: Activity & analytics
+## Phase 3: Activity & analytics (built and tested 2026-12-13)
 
 Ride summary (charts, editing, photos, visibility, GPX export, delete), history (list, calendar, filters, search, sort), dashboard with real aggregates, analytics with period filters and previous-period deltas, personal records (400 m/1 km/5 km/10 km best efforts by a sliding window over accepted points, longest ride, highest elevation, top average speed, monthly and annual distance), goals and progress, verifiable achievements, GPX import with validation, CSV/JSON export, account data export.
+
+Acceptance:
+
+- [x] Ride summary: elevation and speed charts, best efforts with PR markers, editing, visibility, GPX export, delete (photos moved to Phase 5, see KNOWN_LIMITATIONS)
+- [x] History: list grouped by month with totals, calendar with per-day distance, search, filters (type, dates, distance), six sort orders
+- [x] Dashboard: weekly totals, personal records and goals from real data
+- [x] Analytics: 7D / 30D / 3M / 6M / 1Y / All, previous-period changes, bar chart per day/week/month/year, correct across DST (4 time zones tested)
+- [x] Best efforts 400 m – 100 km, exact against a brute-force reference; longest ride, biggest climb, fastest average (≥ 5 km), biggest month and year
+- [x] Goals: weekly/monthly/yearly/by-date for distance, rides, climb, longest ride; progress, history, edit, archive, delete; synced
+- [x] Achievements: 18 milestones derived from recorded rides, each linked to the ride that earned it
+- [x] GPX import with validation and duplicate warning; GPX export; CSV, JSON and full zip export
+- [x] Account deletion (Edge Function, explicit confirmation, local data handled only after server confirmation)
+- [x] Pull rides and goals from other devices; tracks on demand; tombstones; conflicts surfaced
+- [x] Guest rides offered to the account after sign-in; failed syncs listed with retry
+- [ ] Tested against a live Supabase project (`supabase start`, migrations, Edge Function, two devices)
+- [ ] 📱 Exercise the share sheet / save dialog and the file picker on each platform
 
 ## Phase 4: Routes & maps
 

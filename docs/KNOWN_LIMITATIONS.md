@@ -18,14 +18,20 @@ Updated 2026-12-13. Each entry says whether it is **temporary** (will be fixed i
    - Desktop recording is hidden entirely. The "Try desktop location" probe is not built.
    - Maps need a network connection for tiles. Offline map caching is Phase 4. Recording itself never needs the network.
 
+8. **Phase 3 sync is tested against a simulated server only.** The in-memory server applies the same rules as the SQL (which is tested separately), but the PostgREST filters for cursors (`or=(updated_at.gt."…",and(…))`) and the Edge Function have not met a live Supabase project yet.
+
+9. **Phase 3 details.**
+   - Rides pulled from another device: distance along the track (charts) is recomputed from positions and can differ slightly from the recorded total; totals and best efforts keep the recording device's figures.
+   - GPX imports have no accuracy or Doppler data, so the engine's fallbacks apply: re-imported GOTI rides were within 0.4–3.3 % on realistic tracks, more on very short or adversarial ones.
+   - Goal progress and analytics compute "now" when the screen builds; a screen left open across midnight updates on the next data change or revisit.
+   - Achievements are computed on the device and not stored on the server yet (no achievement notifications until Phase 5).
+
 ## Feature gaps (temporary, by phase)
 
-- Pulling rides recorded on other devices, the guest → account migration prompt, and a list of failed uploads in Settings: **Phase 3**.
-- Speed and elevation charts, GPX export and photos on the ride summary: **Phase 3**.
-- History, analytics, charts, records, goals, achievements, GPX/CSV/JSON import and export, account deletion (Edge Function): **Phase 3**.
+- Photos on activities: moved to **Phase 5**, where they are shown to others (storage bucket with visibility tied to the activity).
 - Maps and routing: **Phase 4**. Social features: **Phase 5**.
 - Bengali UI strings: the app is English-only for now. Bengali system strings (Material localizations) are supported, and app strings will move to ARB files before release.
-- The local SQLite database is not encrypted. SQLCipher via drift is to be evaluated in Phase 3.
+- The local SQLite database is not encrypted (it relies on the OS sandbox and device encryption). SQLCipher was evaluated in Phase 3 and deferred; reasons in SECURITY_PRIVACY.md.
 - Profile pictures are uploaded as picked (resized to ≤ 512 px by the picker). There is no in-app crop yet.
 
 ## Platform limits (permanent, documented to users)

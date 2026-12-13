@@ -80,22 +80,29 @@ goti/
 │   │   ├── platform/              # secure session storage, platform capability checks
 │   │   ├── router/                # GoRouter, routes, adaptive shell
 │   │   └── units/                 # metric/imperial conversion + formatting
+│   ├── analytics/                 # Phase 3 — pure Dart: periods, totals, best efforts,
+│   │                              #   records, goals, achievements, chart series; repositories
+│   ├── files/                     # Phase 3 — GPX read/write, CSV/JSON/zip export, save/share
 │   ├── features/
 │   │   ├── onboarding/            # presentation + application
 │   │   ├── auth/                  # data / application / presentation
 │   │   ├── profile/               # domain / data / application / presentation
-│   │   ├── settings/              # domain / data / application / presentation
-│   │   ├── home/                  # dashboard (reads local activity aggregates)
+│   │   ├── settings/              # + sync status and sync issues (Phase 3)
+│   │   ├── home/                  # dashboard: week, records, goals, recent rides
 │   │   ├── record/                # Phase 2 — recording UI
+│   │   ├── activities/            # ride summary, charts, best efforts, GPX export
+│   │   ├── progress/              # Phase 3 — history, analytics, records, goals
+│   │   ├── data/                  # Phase 3 — export, GPX import, account deletion
 │   │   ├── explore/               # Phase 4 — maps & routes
-│   │   ├── community/             # Phase 5 — social
-│   │   └── activities/            # Phase 3 — history, detail, summary
+│   │   └── community/             # Phase 5 — social
 │   ├── gps/                       # Phase 2 — pure Dart recording engine
-│   └── sync/                      # Phase 2–3 — outbox + sync worker
-├── test/                          # unit + widget tests (mirrors lib/)
+│   └── sync/                      # outbox push, pull from other devices, guest rides
+├── test/                          # unit + widget tests (mirrors lib/), screenshot renders
+├── drift_schemas/                 # on-device schema snapshots for upgrade tests
 ├── integration_test/              # device tests (Phase 2+)
 ├── supabase/
 │   ├── migrations/                # ordered SQL migrations
+│   ├── functions/delete-account/  # Edge Function (Deno) + tests
 │   ├── tests/                     # SQL assertion tests (RLS, constraints) + local runner
 │   └── config.toml                # Supabase CLI config (auth OTP settings)
 ├── env/env.example.json           # configuration template

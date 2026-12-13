@@ -252,6 +252,8 @@ void main() {
     ('records', '/profile/records', phone, true),
     ('goals_empty', '/profile/goals', phone, true),
     ('analytics_desktop', '/profile/analytics', desktop, true),
+    ('data', '/profile/data', phone, true),
+    ('records_desktop', '/profile/records', desktop, true),
   ];
 
   for (final (name, location, size, rides) in shots) {

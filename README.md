@@ -4,7 +4,7 @@
 
 GOTI is a cycling app that is free first, private first and works offline first. It runs on Android, iOS, Windows and macOS from one Flutter codebase, backed by Supabase (PostgreSQL + PostGIS).
 
-> **Status:** The Phase 1 foundation and the Phase 2 recorder are written. That covers GPS recording with a live map, crash recovery, the ride summary and upload sync. The database and the GPS algorithm are tested. The Flutter code has not been compiled yet, so run `tool/bootstrap.sh` first. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
+> **Status:** Phases 1–3 are built and pass their automated tests: GPS recording with crash recovery, ride summaries with charts, history and calendar, analytics, personal records and achievements, goals, GPX import/export, full data export, multi-device sync and account deletion. `flutter analyze` is clean and 195 Flutter tests, 75 SQL assertions and 7 Edge Function tests pass. Nothing has been run on a real phone yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
 
 ## Quick start
 
@@ -15,8 +15,9 @@ Requirements:
 - Optional: [Supabase CLI](https://supabase.com/docs/guides/cli) and Docker, for a local backend
 
 ```bash
-# 1. Generate platform folders, apply platform config, get packages, codegen, analyze, test
-tool/bootstrap.sh
+# 1. Get packages, run code generation, analyze and test (platform folders are committed)
+flutter pub get && dart run build_runner build
+flutter analyze && flutter test
 
 # 2a. Run without a backend (guest / local-only mode)
 flutter run
@@ -24,6 +25,7 @@ flutter run
 # 2b. …or with a local Supabase backend
 supabase start                       # prints the API URL and the publishable (anon) key
 supabase db reset                    # applies supabase/migrations
+supabase functions serve             # optional: account deletion (delete-account)
 cp env/env.example.json env/dev.json # paste the URL + publishable key
 flutter run --dart-define-from-file=env/dev.json
 ```
@@ -37,6 +39,9 @@ On the Android emulator, use `http://10.0.2.2:54321` as the Supabase URL. Local 
 | What | Command |
 |---|---|
 | Dart unit + widget tests | `flutter test` |
+| Calendar maths in a DST time zone | `TZ=America/New_York flutter test test/analytics` |
+| Screens rendered to PNG for review | `GOTI_SCREENSHOTS=1 flutter test test/screenshots` → `build/screenshots/` |
+| Edge Function (account deletion) | `deno test supabase/functions/` |
 | Database migrations, RLS and privacy (throw-away PostgreSQL) | `supabase/tests/local/run_local.sh` |
 | GPS algorithm accuracy on simulated rides | `python3 tool/gps_reference/evaluate.py` |
 | Same SQL tests against a local Supabase stack | `supabase/tests/run_against.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
@@ -47,8 +52,13 @@ On the Android emulator, use `http://10.0.2.2:54321` as the Supabase URL. Local 
 ```
 lib/
   core/        config, database (Drift), design system, errors, router, units, validation
-  features/    onboarding, auth, profile, settings, home, shell, planned (later-phase screens)
-supabase/      migrations, SQL tests, email templates, CLI config
+  gps/         recording engine (pure Dart) and recorder
+  analytics/   periods, totals, best efforts, records, goals, achievements
+  files/       GPX, CSV/JSON/zip export, save and share
+  sync/        outbox push, pull from other devices, guest rides, sync status
+  features/    onboarding, auth, profile, settings, home, record, activities,
+               progress (history, analytics, records, goals), data, shell, planned
+supabase/      migrations, SQL tests, Edge Function, email templates, CLI config
 docs/          architecture and specs (start with docs/ARCHITECTURE.md)
 tool/          bootstrap.sh, configure_platforms.py
 ```
@@ -73,6 +83,6 @@ tool/          bootstrap.sh, configure_platforms.py
 
 ## Credits and licences
 
-- Map data © OpenStreetMap contributors (ODbL), from Phase 4.
+- Map data © OpenStreetMap contributors (ODbL). Default tiles: OpenFreeMap.
 - Inter typeface © The Inter Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
 - GOTI's name, logo and interface are original. GOTI is not affiliated with Strava.

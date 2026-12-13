@@ -71,4 +71,13 @@ Activities recorded in guest mode have `user_id = null` and `sync_state = local_
 - **Phase 2b:** the activity outbox and `ActivitySyncService` (`lib/sync/`).
   - Implemented: upload (activity row, 1,000-point chunks, statistics, finalize), metadata updates, deletes as tombstones, exponential back-off with jitter, and error classification (retry / fail / stop for auth).
   - Triggers: after finishing a ride, on app resume, and on sign-in.
-- **Not yet:** pulling activities recorded on *other* devices (§4), the "Attach guest rides to this account" prompt (§6), and a Settings screen listing failed jobs. These are Phase 3.
+- **Phase 3:**
+  - Server deletes are tombstones (`public.delete_activity`; DATABASE.md §7b). Phase 2b had hard-deleted on the server, contrary to §4; fixed.
+  - Pull (`lib/sync/pull_service.dart`): activity summaries and goals by `(updated_at, id)` cursor, stored per account in `key_values`. Uploads still in progress elsewhere are skipped. A row with a queued local job is never overwritten. Tombstones remove the local copy, except when it has unsent changes: then it becomes `deleted_elsewhere` and Settings › Sync asks the user to keep it on the device or delete it.
+  - Tracks of pulled rides download when the ride is opened (`ensureTrack`), and wait quietly when offline. The server keeps processed points but not per-point distance, so distance along the track is recomputed for charts; totals and best efforts stay as the recording device computed them.
+  - Goals sync both ways (upsert / soft delete, last writer wins).
+  - Best efforts are uploaded in `activity_statistics.best_efforts`.
+  - Guest rides: after sign-in, Home offers "Add to my account" or "Keep on this device" (remembered per account). Nothing is uploaded without that answer.
+  - Settings › Sync shows what is waiting, "Sync now", and Sync issues: failed jobs (Try again / Keep only on this device) and deleted-elsewhere conflicts.
+  - Order: push first, then pull (`SyncCoordinator`). Triggers: sign-in, app resume, Sync now; finishing or importing a ride pushes right away.
+  - Tested between two simulated devices against an in-memory server that applies the SQL rules (TEST_REPORT run 5). Not yet tested against a live Supabase project.

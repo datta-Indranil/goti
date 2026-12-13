@@ -126,9 +126,9 @@ The `anon` role has no table privileges at all. Shared web links, if added later
 | Bucket | Public | Path rule | Limit |
 |---|---|---|---|
 | `avatars` | read: yes | `avatars/<user_id>/…`, writable by that user only (tested) | 2 MB; JPEG/PNG/WebP |
-| `activity-photos` | no | Phase 3, visibility tied to the activity | — |
+| `activity-photos` | no | Planned for Phase 5 (with the feed), visibility tied to the activity | — |
 
-## 7. On-device schema (Drift, schema version 1)
+## 7. On-device schema (Drift, schema version 3)
 
 | Table | Purpose |
 |---|---|
@@ -146,9 +146,32 @@ Schema version 2 (Phase 2b, with a Drift `onUpgrade` step from v1):
 
 Crash recovery needs no extra table. An activity whose status is still `recording` or `paused` *is* the interrupted session.
 
+Schema version 3 (Phase 3). Upgrades are tested against snapshots in `drift_schemas/` (`dart run drift_dev schema dump …`), so the upgraded schema must equal the fresh one exactly:
+
+- `best_efforts`: fastest time per standard distance per activity, with where it starts and ends. Rows pulled from the server carry no position.
+- `goals`: mirrors `public.goals`; dates are `YYYY-MM-DD` text because a goal's dates are calendar days, not instants.
+- `key_values`: pull cursors (`pull.activities.<user>`, `pull.goals.<user>`) and the "keep guest rides on this device" answer.
+- New `activities` columns: `best_efforts_version` (null = not computed yet), `points_state` (`local` / `remote` = pulled summary only / `downloaded`), `remote_updated_at`.
+- `sync_queue` now also carries `goal` jobs (`upsert` / `delete`).
+
+Which local rows the person in front of the app may see: their own plus rides saved on this device without an account (`lib/core/database/activity_scope.dart`). Another account's rides on a shared device stay hidden.
+
 ## 7a. Upload completion (server)
 
 `public.finalize_activity_upload(activity_id, expected_points)` is SECURITY INVOKER, so RLS applies. It counts the caller's uploaded points, refuses with `P0409` if any are missing, marks the activity `complete`, then calls `private.build_shared_geometry()`. On plain PostgreSQL that is a no-op stub. With PostGIS it builds the line from accepted points, trims the start and end, cuts out privacy zones and simplifies. Tested in `upload.test.sql`, except for the PostGIS part.
+
+## 7b. Deletes are tombstones (Phase 3)
+
+`public.delete_activity(id)` (SECURITY INVOKER, idempotent) sets `deleted_at`, and removes the points, statistics and photo rows straight away, so a tombstone costs almost no storage. With PostGIS, a trigger also clears the shared route. A trigger keeps tombstones deleted, so a late edit from another device can't bring a ride back. Goals got a `deleted_at` column with the same protection.
+
+The owner's devices pull tombstones through the normal cursor (the select policy shows owners their own deleted rows; nobody else sees them). `private.purge_tombstones(older_than default '90 days')` hard-deletes old tombstones. Clients can't call it. To run it nightly with pg_cron (available on the free plan):
+
+```sql
+select cron.schedule('goti-purge-tombstones', '17 3 * * *',
+  $$select private.purge_tombstones(interval '90 days')$$);
+```
+
+A device that stays offline longer than the purge age won't learn about deletes made meanwhile.
 
 ## 8. Testing
 
