@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../core/database/app_database.dart';
+import '../core/streams.dart';
 
 class SyncOverview {
   const SyncOverview({
@@ -52,13 +53,13 @@ class SyncStatusRepository {
     final conflicts = (_db.select(
       _db.activities,
     )..where((t) => t.syncState.equals('deleted_elsewhere'))).watch();
-    return jobs.asyncExpand(
-      (j) => conflicts.map(
-        (c) => SyncOverview(
-          pending: j.where((x) => x.state == 'pending').length,
-          failed: j.where((x) => x.state == 'failed').length,
-          conflicts: c.length,
-        ),
+    return combineLatest2(
+      jobs,
+      conflicts,
+      (j, c) => SyncOverview(
+        pending: j.where((x) => x.state == 'pending').length,
+        failed: j.where((x) => x.state == 'failed').length,
+        conflicts: c.length,
       ),
     );
   }
@@ -67,7 +68,17 @@ class SyncStatusRepository {
     final failed = (_db.select(
       _db.syncQueue,
     )..where((t) => t.state.equals('failed'))).watch();
-    return failed.asyncMap((jobs) async {
+    final conflictsChanged = (_db.select(
+      _db.activities,
+    )..where((t) => t.syncState.equals('deleted_elsewhere'))).watch();
+    return switchMap(
+      combineLatest2(failed, conflictsChanged, (j, _) => j),
+      (jobs) => Stream.fromFuture(_issues(jobs)),
+    );
+  }
+
+  Future<List<SyncIssue>> _issues(List<SyncJobRow> jobs) async {
+    {
       final issues = <SyncIssue>[];
       for (final j in jobs) {
         String title;
@@ -105,7 +116,7 @@ class SyncStatusRepository {
         );
       }
       return issues;
-    });
+    }
   }
 
   /// Puts a failed job back in the queue, due now.

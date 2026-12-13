@@ -14,7 +14,7 @@ _Last updated: 2026-12-13. Read this file and the actual source before continuin
 |---|---|
 | Phase 0: architecture, verified stack, ER diagram, navigation map, design system, GPS and sync design, capability matrix, roadmap | `docs/` |
 | Compiles: `flutter analyze` clean, `dart format` clean | TEST_REPORT runs 4–5 |
-| **195 Flutter tests pass** (unit, repository, widget, multi-device sync) | `flutter test` |
+| **201 Flutter tests pass** (unit, repository, widget, multi-device sync) | `flutter test` |
 | GPS engine: Dart port matches the validated Python reference on 9 golden rides (1e-9) | `test/gps/golden_test.dart` |
 | Calendar maths correct in 4 time zones incl. DST changes | `TZ=… flutter test test/analytics` |
 | **75 SQL assertions pass**: RLS, privacy, constraints, upload finalize, tombstones | `supabase/tests/local/run_local.sh` |

@@ -136,18 +136,21 @@ class AccountDeletionSection extends ConsumerWidget {
       return;
     }
     // Only now, with the server's confirmation, is local data touched.
-    await repo.handleLocalData(userId, choice);
-    if (choice == LocalDataChoice.keep) {
-      await ref.read(settingsRepositoryProvider).setGuestMode(true);
-    }
     try {
-      await ref.read(authRepositoryProvider).signOut();
-    } on Object {
-      // The session is already gone locally; the server user no longer exists.
-    }
-    if (context.mounted) {
-      Navigator.of(context).pop();
-      showGotiSnackBar(context, 'Your account has been deleted.');
+      await repo.handleLocalData(userId, choice);
+      if (choice == LocalDataChoice.keep) {
+        await ref.read(settingsRepositoryProvider).setGuestMode(true);
+      }
+    } finally {
+      try {
+        await ref.read(authRepositoryProvider).signOut();
+      } on Object {
+        // The session is gone locally; the server user no longer exists.
+      }
+      if (context.mounted) {
+        Navigator.of(context).pop();
+        showGotiSnackBar(context, 'Your account has been deleted.');
+      }
     }
   }
 }

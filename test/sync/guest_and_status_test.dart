@@ -60,6 +60,20 @@ void main() {
       },
     );
 
+    test('a live listener sees the answer and new rides', () async {
+      final rides = GuestRides(db, clock: () => now);
+      final seen = <int>[];
+      final sub = rides.watchPending('u1').listen(seen.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      await insertActivity(db, id: 'g1', start: DateTime.utc(2026, 12, 1));
+      await pumpEventQueue();
+      expect(seen.last, 1);
+      await rides.keepLocal('u1');
+      await pumpEventQueue();
+      expect(seen.last, 0, reason: 'the banner disappears right away');
+    });
+
     test('"keep on this device" is remembered per account', () async {
       await insertActivity(db, id: 'g1', start: DateTime.utc(2026, 12, 1));
       final rides = GuestRides(db, clock: () => now);
@@ -123,6 +137,67 @@ void main() {
       final a = await db.select(db.activities).getSingle();
       expect(a.syncState, 'local_only');
       expect(await db.select(db.processedPoints).get(), isNotEmpty);
+    });
+
+    test(
+      'the overview updates live as jobs fail and conflicts appear',
+      () async {
+        final repo = SyncStatusRepository(db, clock: () => now);
+        final seen = <SyncOverview>[];
+        final sub = repo.watchOverview().listen(seen.add);
+        addTearDown(sub.cancel);
+        await pumpEventQueue();
+        expect(seen.last.issues, 0);
+
+        await insertActivity(db, id: 'a', start: DateTime.utc(2026, 12, 1));
+        await db
+            .into(db.syncQueue)
+            .insert(
+              SyncQueueCompanion.insert(
+                entityType: 'activity',
+                entityId: 'a',
+                operation: 'upload',
+                nextAttemptAt: now,
+              ),
+            );
+        await pumpEventQueue();
+        expect(seen.last.pending, 1);
+
+        await db
+            .update(db.syncQueue)
+            .write(const SyncQueueCompanion(state: Value('failed')));
+        await pumpEventQueue();
+        expect((seen.last.pending, seen.last.failed), (0, 1));
+
+        await db
+            .update(db.activities)
+            .write(
+              const ActivitiesCompanion(syncState: Value('deleted_elsewhere')),
+            );
+        await pumpEventQueue();
+        expect(seen.last.conflicts, 1);
+        expect(seen.last.issues, 2);
+      },
+    );
+
+    test('the issue list updates live', () async {
+      final repo = SyncStatusRepository(db, clock: () => now);
+      final seen = <List<SyncIssue>>[];
+      final sub = repo.watchIssues().listen(seen.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      expect(seen.last, isEmpty);
+      await insertActivity(db, id: 'a', start: DateTime.utc(2026, 12, 1));
+      await db
+          .update(db.activities)
+          .write(
+            const ActivitiesCompanion(syncState: Value('deleted_elsewhere')),
+          );
+      await pumpEventQueue();
+      expect(seen.last.single.kind, SyncIssueKind.deletedElsewhere);
+      await repo.resolveDeletedElsewhere('a', keep: false);
+      await pumpEventQueue();
+      expect(seen.last, isEmpty);
     });
 
     test('a ride deleted elsewhere can be kept or deleted here', () async {

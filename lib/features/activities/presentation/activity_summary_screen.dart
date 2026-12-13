@@ -242,11 +242,21 @@ class _TrackDownload extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: GotiSpace.md),
       child: switch (download) {
-        AsyncData(value: false) || AsyncError() => const InlineBanner(
-          icon: Icons.cloud_download_outlined,
-          message:
-              'Recorded on another device. The route will download when '
-              'you are online.',
+        AsyncData(value: false) || AsyncError() => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const InlineBanner(
+              icon: Icons.cloud_download_outlined,
+              message:
+                  'Recorded on another device. The route downloads when you '
+                  'are online.',
+            ),
+            TextButton(
+              onPressed: () =>
+                  ref.invalidate(trackDownloadProvider(activityId)),
+              child: const Text('Try again'),
+            ),
+          ],
         ),
         _ => const InlineBanner(
           icon: Icons.cloud_download_outlined,

@@ -74,7 +74,7 @@ The 115 tests include 9 golden cases and 1 fixture-presence check. Earlier repor
 |---|---|---|
 | `flutter analyze` | ✅ **No issues** | |
 | `dart format --set-exit-if-changed` | ✅ clean | |
-| `flutter test` | ✅ **195 pass**, 12 skipped (the screenshot renders, which run only with `GOTI_SCREENSHOTS=1`) | 33 test files |
+| `flutter test` | ✅ **201 pass**, 14 skipped (the screenshot renders, which run only with `GOTI_SCREENSHOTS=1`) | 35 test files |
 | Calendar maths in other time zones | ✅ 43 / 43 analytics and screen tests pass under `TZ=America/New_York`, `Asia/Dhaka`, `Europe/London` and `Australia/Lord_Howe` (a 30-minute DST shift). The TZ variable was confirmed to reach the test process | `TZ=… flutter test test/analytics test/features/progress` |
 | Local database upgrade v2 → v3 | ✅ The upgraded schema equals the v3 snapshot exactly, and existing rides and points survive | `drift_dev` schema snapshots in `drift_schemas/` + `SchemaVerifier` |
 | Best efforts | ✅ Match an independent O(n²) reference on 200 random rides (exact to the millisecond), and a 0.25 m grid search finds no faster window | `test/analytics/best_efforts_test.dart` |
@@ -94,6 +94,8 @@ The 115 tests include 9 golden cases and 1 fixture-presence check. Earlier repor
 - **Deletes were hard deletes on the server**, although the sync design specifies tombstones. Other devices could never learn about a delete. Now `public.delete_activity` leaves a tombstone, removes points and statistics, and a trigger keeps tombstones deleted.
 - **Profile chart thinning drifted** (278 points instead of about 300 on a long ride). It now snaps to a fixed distance grid.
 - **Chart axes showed values like 2.9 / 93.3.** They now use 1-2-2.5-5 steps.
+- **Live sync status didn't update** (found in self-review). Two streams combined database watches with `asyncExpand`, which waits for the inner stream to finish, and a watch never does. So "Keep on this device" wouldn't hide the guest banner, and the sync overview froze after its first value. Replaced with `combineLatest2` / `switchMap` (`lib/core/streams.dart`). New tests keep listening and expect later updates; restoring `asyncExpand` makes them fail.
+- **A failed track download was cached for the session** with no way to retry. It is now disposed with the screen and has a "Try again" button (widget-tested end to end against the fake server).
 
 ## Still required to accept Phases 1–2
 

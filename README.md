@@ -4,7 +4,7 @@
 
 GOTI is a cycling app that is free first, private first and works offline first. It runs on Android, iOS, Windows and macOS from one Flutter codebase, backed by Supabase (PostgreSQL + PostGIS).
 
-> **Status:** Phases 1–3 are built and pass their automated tests: GPS recording with crash recovery, ride summaries with charts, history and calendar, analytics, personal records and achievements, goals, GPX import/export, full data export, multi-device sync and account deletion. `flutter analyze` is clean and 195 Flutter tests, 75 SQL assertions and 7 Edge Function tests pass. Nothing has been run on a real phone yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
+> **Status:** Phases 1–3 are built and pass their automated tests: GPS recording with crash recovery, ride summaries with charts, history and calendar, analytics, personal records and achievements, goals, GPX import/export, full data export, multi-device sync and account deletion. `flutter analyze` is clean and 201 Flutter tests, 75 SQL assertions and 7 Edge Function tests pass. Nothing has been run on a real phone yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
 
 ## Quick start
 

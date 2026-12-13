@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../core/database/app_database.dart';
+import '../core/streams.dart';
 import '../gps/data/recording_repository.dart' show SyncOp;
 
 /// Rides and goals saved on this device without an account. After sign-in
@@ -32,7 +33,7 @@ class GuestRides {
               ))
             .watchSingle()
             .map((r) => r.read(count) ?? 0);
-    return dismissed.asyncExpand((d) => d != null ? Stream.value(0) : rides);
+    return combineLatest2(dismissed, rides, (d, n) => d != null ? 0 : n);
   }
 
   /// Adds every device-only ride and goal to [userId] and queues the

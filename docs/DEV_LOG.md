@@ -96,6 +96,6 @@ The user asked to continue through building and testing, and to leave publishing
 - Photos moved to Phase 5, where they are shown to others.
 - SQLCipher deferred (key management and recording write overhead); reasons in SECURITY_PRIVACY.
 
-**Bugs found by the new tests:** retry back-off could round to "now" (flaky test, real issue), chart thinning drift, and the hard-delete/tombstone mismatch above.
+**Bugs found by the new tests and self-review:** retry back-off could round to "now" (flaky test, real issue), chart thinning drift, the hard-delete/tombstone mismatch above, live sync status frozen by `asyncExpand` over never-ending watch streams, and a track download failure cached with no retry.
 
-**Verified:** 195 Flutter tests, 75 SQL assertions, 7 Deno tests, 4 time zones, schema upgrade snapshot. **Not verified:** live Supabase, platform builds, devices.
+**Verified:** 201 Flutter tests, 75 SQL assertions, 7 Deno tests, 4 time zones, schema upgrade snapshot. **Not verified:** live Supabase, platform builds, devices.

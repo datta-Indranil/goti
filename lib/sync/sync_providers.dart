@@ -62,7 +62,8 @@ final activitySyncOnSignInProvider = Provider<void>((ref) {
   ref.read(syncCoordinatorProvider).syncAll().ignore();
 });
 
-/// Downloads a pulled ride's track when it is opened.
-final trackDownloadProvider = FutureProvider.family<bool, String>(
+/// Downloads a pulled ride's track when it is opened. Disposed when the ride
+/// is closed, so opening it again (or "Try again") retries.
+final trackDownloadProvider = FutureProvider.autoDispose.family<bool, String>(
   (ref, id) => ref.watch(pullServiceProvider).ensureTrack(id),
 );
