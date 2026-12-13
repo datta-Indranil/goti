@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ui' show Rect;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
