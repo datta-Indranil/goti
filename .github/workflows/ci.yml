@@ -14,6 +14,17 @@ jobs:
       # throw-away cluster, applies the Supabase shim + migrations and runs the SQL tests.
       - run: PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1) supabase/tests/local/run_local.sh
 
+  edge-functions:
+    name: Edge Function tests (Deno)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/delete-account/index.ts
+      - run: deno test supabase/functions/
+
   gps-reference:
     name: GPS reference + fixtures up to date
     runs-on: ubuntu-24.04

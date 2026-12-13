@@ -14,6 +14,7 @@ import '../../../core/validation/validators.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/settings_providers.dart';
 import '../domain/user_preferences.dart';
+import 'sync_screens.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -116,6 +117,7 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       _update(ref, (p) => p.copyWith(autoAcceptFollowers: !v)),
                 ),
+                if (signedIn) ...[const _Group('Sync'), const SyncSection()],
                 const _Group('Account'),
                 if (signedIn) ...[
                   ListTile(
@@ -155,7 +157,7 @@ class SettingsScreen extends ConsumerWidget {
                 const ListTile(
                   title: Text('GOTI (গতি)'),
                   subtitle: Text(
-                    'Version 0.1.0 · Phase 1 foundation\n'
+                    'Version 0.3.0 · Phase 3 build\n'
                     'Map data © OpenStreetMap contributors',
                   ),
                 ),

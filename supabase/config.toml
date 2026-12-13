@@ -41,3 +41,9 @@ content_path = "./supabase/templates/recovery.html"
 [storage]
 enabled = true
 file_size_limit = "5MiB"
+
+# Account deletion (supabase/functions/delete-account). The function verifies the
+# caller's token itself with auth.getUser, which works with both legacy and new
+# (asymmetric) JWT signing keys, so the gateway check is not relied on.
+[functions.delete-account]
+verify_jwt = false

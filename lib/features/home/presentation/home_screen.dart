@@ -14,6 +14,7 @@ import '../../../core/router/app_gate.dart';
 import '../../../core/units/units.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../progress/presentation/goals_screen.dart';
+import '../../settings/presentation/sync_screens.dart';
 import '../../progress/presentation/progress_widgets.dart';
 import '../../settings/application/settings_providers.dart';
 import '../application/home_providers.dart';
@@ -34,6 +35,7 @@ class HomeScreen extends ConsumerWidget {
 
     final main = <Widget>[
       const _StatusBanners(),
+      const GuestRidesBanner(),
       const _WeeklySnapshotCard(),
       if (!wide) ...[
         const _RecordsSnapshot(),

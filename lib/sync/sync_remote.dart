@@ -1,0 +1,200 @@
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+
+/// Position in an incremental pull: rows are read in `(updated_at, id)`
+/// order, so rows sharing a timestamp are never skipped. [updatedAt] is kept
+/// exactly as the server sent it (microseconds included).
+class SyncCursor {
+  const SyncCursor(this.updatedAt, this.id);
+
+  final String updatedAt;
+  final String id;
+
+  String encode() => '$updatedAt|$id';
+
+  static SyncCursor? decode(String? v) {
+    if (v == null) return null;
+    final i = v.lastIndexOf('|');
+    return i <= 0 ? null : SyncCursor(v.substring(0, i), v.substring(i + 1));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SyncCursor && other.updatedAt == updatedAt && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(updatedAt, id);
+}
+
+/// Server operations used by sync. An interface so the logic can be tested
+/// without a network.
+abstract interface class SyncRemote {
+  // --- push: activities ------------------------------------------------------
+
+  /// Insert or update by id (idempotent). The server keeps `upload_state`.
+  Future<void> upsertActivity(Map<String, Object?> row);
+
+  /// Insert points; rows that already exist are ignored (idempotent).
+  Future<void> upsertPoints(List<Map<String, Object?>> rows);
+
+  Future<void> upsertStatistics(Map<String, Object?> row);
+
+  /// Verifies the point count, builds the shareable route and marks the
+  /// upload complete (`public.finalize_activity_upload`).
+  Future<void> finalize(String activityId, int expectedPoints);
+
+  Future<void> updateActivity(String activityId, Map<String, Object?> fields);
+
+  /// Leaves a tombstone (`public.delete_activity`) so the owner's other
+  /// devices learn about the delete. Idempotent.
+  Future<void> deleteActivity(String activityId);
+
+  // --- push: goals -----------------------------------------------------------
+
+  Future<void> upsertGoal(Map<String, Object?> row);
+
+  /// Soft delete (tombstone). Idempotent.
+  Future<void> deleteGoal(String goalId, DateTime clientUpdatedAt);
+
+  // --- pull ------------------------------------------------------------------
+
+  /// The user's complete or deleted activities changed after [after], oldest
+  /// change first. Never includes uploads still in progress elsewhere.
+  Future<List<Map<String, dynamic>>> activityChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  });
+
+  Future<List<Map<String, dynamic>>> statistics(List<String> activityIds);
+
+  /// Points of one activity with `seq > afterSeq`, in order.
+  Future<List<Map<String, dynamic>>> points(
+    String activityId, {
+    int afterSeq = -1,
+    int limit = 1000,
+  });
+
+  Future<List<Map<String, dynamic>>> goalChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  });
+}
+
+class SupabaseSyncRemote implements SyncRemote {
+  SupabaseSyncRemote(this._client);
+
+  final SupabaseClient _client;
+
+  static const activityColumns =
+      'id,user_id,title,description,activity_type,source,start_time,end_time,'
+      'elapsed_time_s,moving_time_s,distance_m,average_speed_mps,max_speed_mps,'
+      'elevation_gain_m,visibility,upload_state,point_count,client_updated_at,'
+      'updated_at,deleted_at';
+
+  static const goalColumns =
+      'id,user_id,goal_type,period,target_value,activity_type,starts_on,ends_on,'
+      'archived_at,client_updated_at,updated_at,deleted_at';
+
+  /// PostgREST filter for rows after [c] in (updated_at, id) order. Values
+  /// are double-quoted because timestamps contain ':' and '.'.
+  static String afterFilter(SyncCursor c) =>
+      'updated_at.gt."${c.updatedAt}",'
+      'and(updated_at.eq."${c.updatedAt}",id.gt."${c.id}")';
+
+  @override
+  Future<void> upsertActivity(Map<String, Object?> row) =>
+      _client.from('activities').upsert(row, onConflict: 'id');
+
+  @override
+  Future<void> upsertPoints(List<Map<String, Object?>> rows) => _client
+      .from('activity_points')
+      .upsert(rows, onConflict: 'activity_id,seq', ignoreDuplicates: true);
+
+  @override
+  Future<void> upsertStatistics(Map<String, Object?> row) => _client
+      .from('activity_statistics')
+      .upsert(row, onConflict: 'activity_id');
+
+  @override
+  Future<void> finalize(String activityId, int expectedPoints) => _client.rpc(
+    'finalize_activity_upload',
+    params: {'p_activity_id': activityId, 'p_expected_points': expectedPoints},
+  );
+
+  @override
+  Future<void> updateActivity(String activityId, Map<String, Object?> fields) =>
+      _client.from('activities').update(fields).eq('id', activityId);
+
+  @override
+  Future<void> deleteActivity(String activityId) =>
+      _client.rpc('delete_activity', params: {'p_activity_id': activityId});
+
+  @override
+  Future<void> upsertGoal(Map<String, Object?> row) =>
+      _client.from('goals').upsert(row, onConflict: 'id');
+
+  @override
+  Future<void> deleteGoal(String goalId, DateTime clientUpdatedAt) => _client
+      .from('goals')
+      .update({
+        'deleted_at': DateTime.now().toUtc().toIso8601String(),
+        'client_updated_at': clientUpdatedAt.toUtc().toIso8601String(),
+      })
+      .eq('id', goalId);
+
+  @override
+  Future<List<Map<String, dynamic>>> activityChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  }) {
+    var q = _client
+        .from('activities')
+        .select(activityColumns)
+        .eq('user_id', userId)
+        .or('upload_state.eq.complete,deleted_at.not.is.null');
+    if (after != null) q = q.or(afterFilter(after));
+    return q.order('updated_at').order('id').limit(limit);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> statistics(List<String> activityIds) =>
+      activityIds.isEmpty
+      ? Future.value(const [])
+      : _client
+            .from('activity_statistics')
+            .select(
+              'activity_id,accepted_points,rejected_points,accuracy_p50_m,'
+              'accuracy_p95_m,interruptions,longest_gap_s,best_efforts,'
+              'algorithm_version',
+            )
+            .inFilter('activity_id', activityIds);
+
+  @override
+  Future<List<Map<String, dynamic>>> points(
+    String activityId, {
+    int afterSeq = -1,
+    int limit = 1000,
+  }) => _client
+      .from('activity_points')
+      .select(
+        'seq,recorded_at,latitude,longitude,altitude,horizontal_accuracy,'
+        'speed,processing_status,segment',
+      )
+      .eq('activity_id', activityId)
+      .gt('seq', afterSeq)
+      .order('seq')
+      .limit(limit);
+
+  @override
+  Future<List<Map<String, dynamic>>> goalChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  }) {
+    var q = _client.from('goals').select(goalColumns).eq('user_id', userId);
+    if (after != null) q = q.or(afterFilter(after));
+    return q.order('updated_at').order('id').limit(limit);
+  }
+}

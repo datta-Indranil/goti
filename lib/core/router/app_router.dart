@@ -21,6 +21,7 @@ import '../../features/progress/presentation/records_screen.dart';
 import '../../features/record/presentation/record_screen.dart';
 import '../../features/settings/application/settings_providers.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/settings/presentation/sync_screens.dart';
 import '../../features/shell/adaptive_shell.dart';
 import '../../features/splash/splash_screen.dart';
 import 'app_gate.dart';
@@ -163,6 +164,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'settings',
                     builder: (context, state) => const SettingsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'sync',
+                        builder: (context, state) => const SyncIssuesScreen(),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'activities',

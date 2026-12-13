@@ -6,7 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../core/database/app_database.dart';
 import '../core/errors/app_failure.dart';
-import 'activity_remote.dart';
+import '../analytics/data/best_efforts_store.dart';
+import 'sync_remote.dart';
 
 class SyncReport {
   int uploaded = 0;
@@ -27,8 +28,9 @@ class SyncReport {
 enum _Outcome { retry, fail, stop }
 
 /// Drains the outbox (`sync_queue`): uploads finished activities, pushes
-/// metadata edits and deletes. Every step is idempotent, so a crash or a lost
-/// response at any point just repeats the job (docs/OFFLINE_SYNC.md §2).
+/// metadata edits, goals and deletes. Every step is idempotent, so a crash or
+/// a lost response at any point just repeats the job (docs/OFFLINE_SYNC.md
+/// §2).
 ///
 /// A local activity is never removed because of sync; only a user's own
 /// delete, confirmed by the server, removes it.
@@ -49,7 +51,7 @@ class ActivitySyncService {
   static const maxBackoff = Duration(hours: 1);
 
   final AppDatabase _db;
-  final ActivityRemote? _remote;
+  final SyncRemote? _remote;
   final String? Function() _currentUserId;
   final DateTime Function() _clock;
   final math.Random _random;
@@ -118,7 +120,9 @@ class ActivitySyncService {
         );
         if (giveUp) {
           report.failed++;
-          await _setSyncState(job.entityId, 'failed');
+          if (job.entityType == 'activity') {
+            await _setSyncState(job.entityId, 'failed');
+          }
         } else {
           report.retried++;
         }
@@ -130,10 +134,11 @@ class ActivitySyncService {
   /// Returns the operation name when the job is complete (or obsolete), or
   /// null to leave it queued (e.g. it belongs to another account).
   Future<String?> _runJob(
-    ActivityRemote remote,
+    SyncRemote remote,
     String userId,
     SyncJobRow job,
   ) async {
+    if (job.entityType == 'goal') return _runGoalJob(remote, userId, job);
     final activity = await (_db.select(
       _db.activities,
     )..where((t) => t.id.equals(job.entityId))).getSingleOrNull();
@@ -173,7 +178,10 @@ class ActivitySyncService {
         for (final p in points.sublist(i, end)) pointRow(activity, p),
       ]);
     }
-    await remote.upsertStatistics(statisticsRow(activity));
+    final efforts = await (_db.select(
+      _db.bestEfforts,
+    )..where((t) => t.activityId.equals(activity.id))).get();
+    await remote.upsertStatistics(statisticsRow(activity, efforts));
     await remote.finalize(activity.id, points.length);
     await (_db.update(
       _db.activities,
@@ -231,7 +239,10 @@ class ActivitySyncService {
         'segment': p.segment,
       };
 
-  static Map<String, Object?> statisticsRow(LocalActivity a) => {
+  static Map<String, Object?> statisticsRow(
+    LocalActivity a, [
+    List<BestEffortRow> efforts = const [],
+  ]) => {
     'activity_id': a.id,
     'user_id': a.userId,
     'accepted_points': a.acceptedPoints,
@@ -241,6 +252,42 @@ class ActivitySyncService {
     'interruptions': a.interruptions,
     'longest_gap_s': a.longestGapMs ~/ 1000,
     'algorithm_version': a.gpsConfigVersion ?? 1,
+    'best_efforts': BestEffortsStore.toServerJson(efforts),
+  };
+
+  Future<String?> _runGoalJob(
+    SyncRemote remote,
+    String userId,
+    SyncJobRow job,
+  ) async {
+    final goal = await (_db.select(
+      _db.goals,
+    )..where((t) => t.id.equals(job.entityId))).getSingleOrNull();
+    if (job.operation == 'delete') {
+      if (goal != null) return 'delete'; // recreated since; nothing to delete
+      await remote.deleteGoal(job.entityId, _clock().toUtc());
+      return 'delete';
+    }
+    if (goal == null) return 'update'; // deleted meanwhile; the delete job runs
+    if (goal.userId != userId) return null;
+    await remote.upsertGoal(goalRow(goal));
+    await (_db.update(_db.goals)..where((t) => t.id.equals(goal.id))).write(
+      const GoalsCompanion(syncState: Value('synced')),
+    );
+    return 'update';
+  }
+
+  static Map<String, Object?> goalRow(LocalGoal g) => {
+    'id': g.id,
+    'user_id': g.userId,
+    'goal_type': g.goalType,
+    'period': g.period,
+    'target_value': g.targetValue,
+    'activity_type': g.activityType,
+    'starts_on': g.startsOn,
+    'ends_on': g.endsOn,
+    'archived_at': g.archivedAt?.toUtc().toIso8601String(),
+    'client_updated_at': g.clientUpdatedAt.toUtc().toIso8601String(),
   };
 
   Future<void> _setSyncState(String activityId, String value) =>

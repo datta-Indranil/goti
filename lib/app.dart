@@ -29,7 +29,7 @@ class _GotiAppState extends ConsumerState<GotiApp> {
             // Persist buffered GPS samples before the OS may stop the app.
             ref.read(recorderProvider.notifier).flush().ignore();
           case AppLifecycleState.resumed:
-            ref.read(activitySyncServiceProvider).syncPending().ignore();
+            ref.read(syncCoordinatorProvider).syncAll().ignore();
           case AppLifecycleState.inactive:
             break;
         }

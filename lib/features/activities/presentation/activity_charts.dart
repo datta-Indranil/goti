@@ -15,10 +15,12 @@ import '../../../core/units/units.dart';
 import '../../../gps/application/recorder_controller.dart';
 import '../../progress/presentation/progress_widgets.dart';
 import '../../settings/application/settings_providers.dart';
+import 'activity_summary_screen.dart' show activityProvider;
 
 /// Elevation and speed along the ride, from its accepted points.
 final activityProfileProvider =
     FutureProvider.family<List<ProfilePoint>, String>((ref, id) async {
+      ref.watch(activityProvider(id).select((a) => a.value?.pointsState));
       final rows = await ref
           .watch(recordingRepositoryProvider)
           .processedPoints(id);

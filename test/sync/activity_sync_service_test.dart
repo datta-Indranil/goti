@@ -4,13 +4,13 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goti/core/database/app_database.dart';
-import 'package:goti/sync/activity_remote.dart';
+import 'package:goti/sync/sync_remote.dart';
 import 'package:goti/sync/activity_sync_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../helpers/test_database.dart';
 
-class FakeRemote implements ActivityRemote {
+class FakeRemote implements SyncRemote {
   final calls = <String>[];
   final pointBatches = <int>[];
   Object? failOn; // error thrown by the next matching call
@@ -49,6 +49,46 @@ class FakeRemote implements ActivityRemote {
 
   @override
   Future<void> deleteActivity(String activityId) async => calls.add('delete');
+
+  final goals = <String, Map<String, Object?>>{};
+  final deletedGoals = <String>[];
+
+  @override
+  Future<void> upsertGoal(Map<String, Object?> row) async {
+    calls.add('goal');
+    goals[row['id']! as String] = row;
+  }
+
+  @override
+  Future<void> deleteGoal(String goalId, DateTime clientUpdatedAt) async {
+    calls.add('goal-delete');
+    deletedGoals.add(goalId);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> activityChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  }) async => const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> statistics(List<String> ids) async =>
+      const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> points(
+    String activityId, {
+    int afterSeq = -1,
+    int limit = 1000,
+  }) async => const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> goalChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  }) async => const [];
 }
 
 void main() {

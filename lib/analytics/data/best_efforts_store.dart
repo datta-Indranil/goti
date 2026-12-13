@@ -65,15 +65,15 @@ class BestEffortsStore {
         return efforts;
       });
 
-  /// Computes efforts for finished activities that lack current ones.
-  /// Activities whose track hasn't been downloaded keep the server's figures.
+  /// Computes efforts for finished activities that lack current ones. Rides
+  /// pulled from another device keep the recording device's figures.
   Future<int> backfill(String? userId) async {
     final t = _db.activities;
     final stale =
         await (_db.select(t)..where(
               (a) =>
                   finishedFor(a, userId) &
-                  a.pointsState.isNotValue('remote') &
+                  a.pointsState.equals('local') &
                   (a.bestEffortsVersion.isNull() |
                       a.bestEffortsVersion.isSmallerThanValue(
                         bestEffortsAlgorithmVersion,

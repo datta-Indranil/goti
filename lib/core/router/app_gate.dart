@@ -14,6 +14,7 @@ abstract final class Routes {
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
   static const settings = '/profile/settings';
+  static const syncIssues = '/profile/settings/sync';
   static const history = '/profile/activities';
   static const analytics = '/profile/analytics';
   static const records = '/profile/records';

@@ -33,12 +33,15 @@ final activityRouteProvider = FutureProvider.family<List<RoutePoint>, String>((
   ref,
   id,
 ) async {
+  // Recompute once a pulled ride's track has been downloaded.
+  ref.watch(activityProvider(id).select((a) => a.value?.pointsState));
   final rows = await ref.watch(recordingRepositoryProvider).processedPoints(id);
   final route = <RoutePoint>[];
   for (final r in rows) {
-    final lat = r.smoothedLatitude;
-    final lon = r.smoothedLongitude;
-    if (r.status != 'accepted' || lat == null || lon == null) continue;
+    if (r.status != 'accepted') continue;
+    // Tracks downloaded from the server have no smoothed positions.
+    final lat = r.smoothedLatitude ?? r.latitude;
+    final lon = r.smoothedLongitude ?? r.longitude;
     if (route.isNotEmpty &&
         haversineM(route.last.lat, route.last.lon, lat, lon) < 5) {
       continue;
@@ -153,6 +156,8 @@ class _Summary extends ConsumerWidget {
                 Text(when, style: GotiText.label),
                 const SizedBox(height: GotiSpace.sm),
                 _SyncStatus(state: activity.syncState),
+                if (activity.pointsState == 'remote')
+                  _TrackDownload(activityId: activity.id),
                 const SizedBox(height: GotiSpace.lg),
                 if (route.length >= 2)
                   ClipRRect(
@@ -220,9 +225,37 @@ class _Summary extends ConsumerWidget {
   }
 }
 
-final _hasTrackProvider = FutureProvider.family<bool, String>(
-  (ref, id) => ref.watch(activityFilesProvider).hasTrack(id),
-);
+final _hasTrackProvider = FutureProvider.family<bool, String>((ref, id) {
+  ref.watch(activityProvider(id).select((a) => a.value?.pointsState));
+  return ref.watch(activityFilesProvider).hasTrack(id);
+});
+
+/// Fetches the route of a ride recorded on another device.
+class _TrackDownload extends ConsumerWidget {
+  const _TrackDownload({required this.activityId});
+
+  final String activityId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final download = ref.watch(trackDownloadProvider(activityId));
+    return Padding(
+      padding: const EdgeInsets.only(top: GotiSpace.md),
+      child: switch (download) {
+        AsyncData(value: false) || AsyncError() => const InlineBanner(
+          icon: Icons.cloud_download_outlined,
+          message:
+              'Recorded on another device. The route will download when '
+              'you are online.',
+        ),
+        _ => const InlineBanner(
+          icon: Icons.cloud_download_outlined,
+          message: 'Downloading the route from your account…',
+        ),
+      },
+    );
+  }
+}
 
 class _ExportGpxButton extends ConsumerWidget {
   const _ExportGpxButton({required this.activity});
@@ -287,6 +320,11 @@ class _SyncStatus extends StatelessWidget {
       'failed' => (
         Icons.sync_problem_outlined,
         "Upload failed — it's safe on this device",
+        GotiColors.warning,
+      ),
+      'deleted_elsewhere' => (
+        Icons.sync_problem_outlined,
+        'Deleted on another device — see Settings › Sync',
         GotiColors.warning,
       ),
       _ => (
