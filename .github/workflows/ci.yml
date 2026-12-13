@@ -38,6 +38,9 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      # Calendar maths must hold where clocks change (US DST) and where they don't.
+      - run: TZ=America/New_York flutter test test/analytics
+      - run: TZ=Asia/Dhaka flutter test test/analytics
 
   # Platform builds. These prove the app compiles and links on each target; they are
   # unsigned debug builds (no store credentials are needed or stored in CI).

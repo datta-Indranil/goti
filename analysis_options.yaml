@@ -4,6 +4,7 @@ analyzer:
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    - test/core/database/generated/**
     - build/**
     - android/**
     - ios/**

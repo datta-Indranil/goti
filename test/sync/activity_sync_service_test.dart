@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,7 @@ void main() {
     remote: remote,
     currentUserId: () => user,
     clock: () => now,
+    random: math.Random(1),
   );
 
   Future<void> seed({
@@ -216,4 +218,30 @@ void main() {
     expect(remote.calls, ['delete']);
     expect(await db.select(db.activities).get(), isEmpty);
   });
+
+  test(
+    'every retry is at least one second away, whatever the jitter',
+    () async {
+      for (var i = 0; i < 200; i++) {
+        await db.delete(db.syncQueue).go();
+        await db.delete(db.activities).go();
+        await seed(points: 10);
+        remote
+          ..failCall = 'activity'
+          ..failOn = const SocketException('offline');
+        await ActivitySyncService(
+          db: db,
+          remote: remote,
+          currentUserId: () => user,
+          clock: () => now,
+          random: math.Random(i),
+        ).syncPending();
+        final job = await db.select(db.syncQueue).getSingle();
+        expect(
+          job.nextAttemptAt.difference(now).inSeconds,
+          inInclusiveRange(1, 30),
+        );
+      }
+    },
+  );
 }

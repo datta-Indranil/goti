@@ -13,6 +13,10 @@ import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/planned/presentation/planned_feature_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/progress/presentation/analytics_screen.dart';
+import '../../features/progress/presentation/goals_screen.dart';
+import '../../features/progress/presentation/history_screen.dart';
+import '../../features/progress/presentation/records_screen.dart';
 import '../../features/record/presentation/record_screen.dart';
 import '../../features/settings/application/settings_providers.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -158,6 +162,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'settings',
                     builder: (context, state) => const SettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'activities',
+                    builder: (context, state) => const HistoryScreen(),
+                  ),
+                  GoRoute(
+                    path: 'analytics',
+                    builder: (context, state) => const AnalyticsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'records',
+                    builder: (context, state) => const RecordsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'goals',
+                    builder: (context, state) => const GoalsScreen(),
                   ),
                 ],
               ),

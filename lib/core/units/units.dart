@@ -100,5 +100,30 @@ class UnitFormatter {
         : '$minutes:${two(seconds)}';
   }
 
+  /// Metres → the user's distance unit (km or mi), as a plain number.
+  double distanceToUser(double meters) =>
+      meters / (_metric ? metersPerKilometer : metersPerMile);
+
+  /// The user's distance unit → metres.
+  double distanceFromUser(double value) =>
+      value * (_metric ? metersPerKilometer : metersPerMile);
+
+  /// Metres → m or ft.
+  double elevationToUser(double meters) =>
+      _metric ? meters : meters / metersPerFoot;
+
+  double elevationFromUser(double value) =>
+      _metric ? value : value * metersPerFoot;
+
+  String get elevationLabel => _metric ? 'm' : 'ft';
+
+  /// Short number for chart axes: "1.2k", "850", "12.5".
+  String compactNumber(double v) {
+    if (v >= 10000) return '${(v / 1000).toStringAsFixed(0)}k';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}k';
+    if (v >= 100 || v == v.roundToDouble()) return v.toStringAsFixed(0);
+    return v.toStringAsFixed(1);
+  }
+
   static double _sanitize(double v) => v.isFinite && v > 0 ? v : 0;
 }

@@ -248,13 +248,17 @@ class ActivitySyncService {
         ActivitiesCompanion(syncState: Value(value)),
       );
 
-  /// Exponential backoff with full jitter: random in (0, min(cap, base·2ⁿ⁻¹)].
+  /// Exponential backoff with full jitter: random in [1 s, min(cap, base·2ⁿ⁻¹)).
+  /// At least one second because the database stores times to the second; a
+  /// shorter delay would round to "now".
   Duration _backoff(int attempts) {
     final ceilingMs = math.min(
       maxBackoff.inMilliseconds,
       baseBackoff.inMilliseconds * (1 << math.min(attempts - 1, 20)),
     );
-    return Duration(milliseconds: 1 + _random.nextInt(ceilingMs));
+    return Duration(
+      milliseconds: 1000 + _random.nextInt(math.max(1, ceilingMs - 1000)),
+    );
   }
 
   static _Outcome _classify(Object error) {

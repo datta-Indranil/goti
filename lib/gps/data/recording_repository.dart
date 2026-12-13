@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../../analytics/data/best_efforts_store.dart';
+import '../../analytics/domain/best_efforts.dart';
 import '../../core/database/app_database.dart';
 import '../domain/location_sample.dart';
 import '../domain/track_processor.dart';
@@ -207,6 +209,18 @@ class RecordingRepository {
           ),
       ]);
     });
+    await BestEffortsStore(_db).save(
+      activityId,
+      computeBestEfforts([
+        for (final p in points)
+          if (p.status == PointStatus.accepted)
+            EffortPoint(
+              timestampMs: p.timestampMs,
+              distanceM: p.distanceM,
+              segment: p.segment,
+            ),
+      ]),
+    );
     final signedIn = activity.userId != null;
     await (_db.update(
       _db.activities,

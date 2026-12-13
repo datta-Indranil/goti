@@ -17,6 +17,7 @@ import '../../../gps/domain/geo.dart';
 import '../../../sync/sync_providers.dart';
 import '../../record/presentation/route_map.dart';
 import '../../settings/application/settings_providers.dart';
+import 'activity_charts.dart';
 
 final activityProvider = StreamProvider.family<LocalActivity?, String>(
   (ref, id) => ref.watch(recordingRepositoryProvider).watchActivity(id),
@@ -42,8 +43,8 @@ final activityRouteProvider = FutureProvider.family<List<RoutePoint>, String>((
   return route;
 });
 
-/// Ride summary: statistics, route, GPS quality, and editing of title,
-/// description and visibility. Charts and GPX export arrive in Phase 3.
+/// Ride summary: statistics, route, charts, best efforts, GPS quality, and
+/// editing of title, description and visibility.
 class ActivitySummaryScreen extends ConsumerWidget {
   const ActivitySummaryScreen({required this.activityId, super.key});
 
@@ -197,6 +198,10 @@ class _Summary extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: GotiSpace.md),
+                ActivityCharts(activityId: activity.id),
+                const SizedBox(height: GotiSpace.md),
+                ActivityEfforts(activityId: activity.id),
+                const SizedBox(height: GotiSpace.md),
                 _GpsQuality(activity: activity),
                 const SizedBox(height: GotiSpace.xl),
                 _DetailsForm(activity: activity),
@@ -271,7 +276,8 @@ class _GpsQuality extends StatelessWidget {
           ),
           if (p50 != null && p95 != null)
             Text(
-              'Typical accuracy ±${p50.round()} m, worst 5 % beyond ±${p95.round()} m.',
+              'Typical accuracy ±${p50.round()} m; 95% of fixes within '
+              '±${p95.round()} m.',
               style: GotiText.bodySecondary,
             ),
           if (activity.interruptions > 0)

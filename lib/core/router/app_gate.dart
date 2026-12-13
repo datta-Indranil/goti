@@ -14,6 +14,11 @@ abstract final class Routes {
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
   static const settings = '/profile/settings';
+  static const history = '/profile/activities';
+  static const analytics = '/profile/analytics';
+  static const records = '/profile/records';
+  static const goals = '/profile/goals';
+  static const data = '/profile/data';
   static String activity(String id) => '/activity/$id';
 }
 

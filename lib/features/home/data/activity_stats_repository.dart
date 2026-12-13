@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../core/database/activity_scope.dart';
 import '../../../core/database/app_database.dart';
 
 /// Totals for a time window, computed from finished local activities.
@@ -58,11 +59,13 @@ class ActivityStatsRepository {
 
   final AppDatabase _db;
 
-  Expression<bool> _finished($ActivitiesTable t) =>
-      t.status.equals('finished') & t.deletedAt.isNull();
-
-  /// Live totals for activities that started in `[start, end)`.
-  Stream<PeriodTotals> watchTotals(DateTime start, DateTime end) {
+  /// Live totals for activities visible to [userId] that started in
+  /// `[start, end)`.
+  Stream<PeriodTotals> watchTotals(
+    DateTime start,
+    DateTime end, {
+    String? userId,
+  }) {
     final t = _db.activities;
     final rides = t.id.count();
     final distance = t.distanceM.sum();
@@ -71,7 +74,7 @@ class ActivityStatsRepository {
     final query = _db.selectOnly(t)
       ..addColumns([rides, distance, moving, elevation])
       ..where(
-        _finished(t) &
+        finishedFor(t, userId) &
             t.startTime.isBiggerOrEqualValue(start) &
             t.startTime.isSmallerThanValue(end),
       );
@@ -85,10 +88,10 @@ class ActivityStatsRepository {
     );
   }
 
-  /// Most recent finished activities, newest first.
-  Stream<List<LocalActivity>> watchRecent({int limit = 5}) =>
+  /// Most recent finished activities visible to [userId], newest first.
+  Stream<List<LocalActivity>> watchRecent({int limit = 5, String? userId}) =>
       (_db.select(_db.activities)
-            ..where(_finished)
+            ..where((t) => finishedFor(t, userId))
             ..orderBy([(t) => OrderingTerm.desc(t.startTime)])
             ..limit(limit))
           .watch();

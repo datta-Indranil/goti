@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../analytics/application/analytics_providers.dart';
+import '../../../analytics/domain/best_efforts.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
@@ -11,6 +13,8 @@ import '../../../core/providers.dart';
 import '../../../core/router/app_gate.dart';
 import '../../../core/units/units.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../progress/presentation/goals_screen.dart';
+import '../../progress/presentation/progress_widgets.dart';
 import '../../settings/application/settings_providers.dart';
 import '../application/home_providers.dart';
 import '../data/activity_stats_repository.dart';
@@ -31,6 +35,11 @@ class HomeScreen extends ConsumerWidget {
     final main = <Widget>[
       const _StatusBanners(),
       const _WeeklySnapshotCard(),
+      if (!wide) ...[
+        const _RecordsSnapshot(),
+        const SizedBox(height: GotiSpace.xl),
+        const _GoalsSnapshot(),
+      ],
       const SizedBox(height: GotiSpace.xl),
       const _RecentActivities(),
     ];
@@ -53,7 +62,13 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 Expanded(flex: 3, child: Column(children: main)),
                 const SizedBox(width: GotiSpace.xl),
-                const Expanded(flex: 2, child: _ComingNextPanel()),
+                const Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_GoalsSnapshot(), _RecordsSnapshot()],
+                  ),
+                ),
               ],
             ),
         ],
@@ -165,7 +180,15 @@ class _RecentActivities extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader('Recent activities'),
+        SectionHeader(
+          'Recent activities',
+          trailing: (recent.value?.isEmpty ?? true)
+              ? null
+              : TextButton(
+                  onPressed: () => context.go(Routes.history),
+                  child: const Text('All activities'),
+                ),
+        ),
         const SizedBox(height: GotiSpace.md),
         switch (recent) {
           AsyncData(:final value) when value.isEmpty => const GotiCard(
@@ -244,66 +267,77 @@ class _ActivitySummaryCard extends StatelessWidget {
   }
 }
 
-/// Right-hand panel on wide screens. Lists what the dashboard will show as
-/// later phases land, rather than showing invented numbers.
-class _ComingNextPanel extends StatelessWidget {
-  const _ComingNextPanel();
+/// Active goals with progress, or an invitation to set one.
+class _GoalsSnapshot extends ConsumerWidget {
+  const _GoalsSnapshot();
 
   @override
-  Widget build(BuildContext context) {
-    return const GotiCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionHeader('On your dashboard soon'),
-          SizedBox(height: GotiSpace.md),
-          _Upcoming(
-            Icons.emoji_events_outlined,
-            'Personal records',
-            'Fastest 400 m, 1 km, 5 km and 10 km, longest ride, biggest climb.',
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(goalProgressProvider).value;
+    final fmt = ref.watch(unitFormatterProvider);
+    if (progress == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          'Goals',
+          trailing: TextButton(
+            onPressed: () => context.go(Routes.goals),
+            child: Text(progress.isEmpty ? 'Set a goal' : 'All goals'),
           ),
-          _Upcoming(
-            Icons.flag_outlined,
-            'Goals',
-            'Weekly, monthly and yearly distance, ride count and elevation.',
-          ),
-          _Upcoming(
-            Icons.insights_outlined,
-            'Trends',
-            '7-day to all-time charts with comparisons to the previous period.',
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: GotiSpace.sm),
+        if (progress.isEmpty)
+          const Text(
+            'Set a weekly, monthly or yearly target and track it here.',
+            style: GotiText.bodySecondary,
+          )
+        else
+          for (final p in progress.take(3))
+            Padding(
+              padding: const EdgeInsets.only(bottom: GotiSpace.md),
+              child: GoalProgressCard(progress: p, fmt: fmt),
+            ),
+      ],
     );
   }
 }
 
-class _Upcoming extends StatelessWidget {
-  const _Upcoming(this.icon, this.title, this.body);
-
-  final IconData icon;
-  final String title;
-  final String body;
+/// A few personal records; hidden until there are any.
+class _RecordsSnapshot extends ConsumerWidget {
+  const _RecordsSnapshot();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final records = ref.watch(recordsProvider).value;
+    final fmt = ref.watch(unitFormatterProvider);
+    if (records == null || records.isEmpty) return const SizedBox.shrink();
+    final efforts = records.efforts.take(3).toList();
     return Padding(
-      padding: const EdgeInsets.only(bottom: GotiSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: GotiColors.textSecondary),
-          const SizedBox(width: GotiSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(top: GotiSpace.lg),
+      child: GotiCard(
+        onTap: () => context.go(Routes.records),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SectionHeader('Personal records'),
+            const SizedBox(height: GotiSpace.md),
+            StatRow(
               children: [
-                Text(title, style: GotiText.body),
-                Text(body, style: GotiText.label),
+                for (final e in efforts)
+                  StatTile(
+                    label: effortLabel(e.effort.distanceM),
+                    measure: Measure(effortTime(e.effort.elapsedMs), ''),
+                  ),
+                if (records.longestRide case final r?)
+                  StatTile(
+                    label: 'Longest ride',
+                    measure: fmt.distance(r.distanceM),
+                  ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

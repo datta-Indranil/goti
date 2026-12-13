@@ -88,8 +88,82 @@ class Activities extends Table {
   IntColumn get longestGapMs => integer().withDefault(const Constant(0))();
   DateTimeColumn get syncedAt => dateTime().nullable()();
 
+  // --- schema v3: records and rides from other devices -----------------------
+  /// Version of the best-efforts algorithm the stored [BestEfforts] rows were
+  /// computed with; null when they have not been computed yet.
+  IntColumn get bestEffortsVersion => integer().nullable()();
+
+  /// local (recorded or imported here) | remote (pulled from the server, track
+  /// not downloaded yet) | downloaded (track fetched from the server).
+  TextColumn get pointsState => text().withDefault(const Constant('local'))();
+
+  /// Server `updated_at` of the last version pulled or pushed.
+  DateTimeColumn get remoteUpdatedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Fastest time over each standard distance within one activity (schema v3).
+@DataClassName('BestEffortRow')
+class BestEfforts extends Table {
+  TextColumn get activityId =>
+      text().references(Activities, #id, onDelete: KeyAction.cascade)();
+
+  /// Standard distance in metres (400, 1000, 5000, …).
+  IntColumn get distanceM => integer()();
+  IntColumn get elapsedMs => integer()();
+
+  /// Cumulative activity distance where the effort starts and ends. Null for
+  /// efforts pulled from the server (it stores only the times).
+  RealColumn get startDistanceM => real().nullable()();
+  RealColumn get endDistanceM => real().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {activityId, distanceM};
+}
+
+/// Personal goals (schema v3). Mirrors `public.goals`.
+@DataClassName('LocalGoal')
+class Goals extends Table {
+  TextColumn get id => text()();
+
+  /// Null for goals created in guest mode.
+  TextColumn get userId => text().nullable()();
+
+  /// distance | ride_count | longest_ride | elevation
+  TextColumn get goalType => text()();
+
+  /// week | month | year | once
+  TextColumn get period => text()();
+  RealColumn get targetValue => real()();
+
+  /// Null means all activity types.
+  TextColumn get activityType => text().nullable()();
+
+  /// Calendar dates as `YYYY-MM-DD` (a goal's dates are not instants).
+  TextColumn get startsOn => text()();
+  TextColumn get endsOn => text().nullable()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  DateTimeColumn get clientUpdatedAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// local_only | pending | synced
+  TextColumn get syncState =>
+      text().withDefault(const Constant('local_only'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Small key/value store for sync cursors and one-time prompts (schema v3).
+@DataClassName('KeyValueRow')
+class KeyValues extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }
 
 /// Every location observation exactly as received (schema v2). Append-only
@@ -157,11 +231,11 @@ class ProcessedPoints extends Table {
 class SyncQueue extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  /// activity
+  /// activity | goal
   TextColumn get entityType => text()();
   TextColumn get entityId => text()();
 
-  /// upload | update | delete
+  /// activity: upload | update | delete; goal: upsert | delete
   TextColumn get operation => text()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   DateTimeColumn get nextAttemptAt => dateTime()();
@@ -186,6 +260,9 @@ class SyncQueue extends Table {
     RecordingEvents,
     ProcessedPoints,
     SyncQueue,
+    BestEfforts,
+    Goals,
+    KeyValues,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -196,7 +273,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'goti'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -218,6 +295,14 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(recordingEvents);
         await m.createTable(processedPoints);
         await m.createTable(syncQueue);
+      }
+      if (from < 3) {
+        await m.addColumn(activities, activities.bestEffortsVersion);
+        await m.addColumn(activities, activities.pointsState);
+        await m.addColumn(activities, activities.remoteUpdatedAt);
+        await m.createTable(bestEfforts);
+        await m.createTable(goals);
+        await m.createTable(keyValues);
       }
     },
     beforeOpen: (details) async {

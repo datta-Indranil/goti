@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../analytics/application/analytics_providers.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
@@ -35,9 +36,17 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           ReadableWidth(
             maxWidth: 720,
-            child: signedIn
-                ? _SignedInProfile(email: auth?.email)
-                : const _GuestProfile(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (signedIn)
+                  _SignedInProfile(email: auth?.email)
+                else
+                  const _GuestProfile(),
+                const SizedBox(height: GotiSpace.xl),
+                const _ProgressLinks(),
+              ],
+            ),
           ),
         ],
       ),
@@ -100,15 +109,92 @@ class _SignedInProfile extends ConsumerWidget {
               ? null
               : () => context.go(Routes.editProfile),
         ),
-        const SizedBox(height: GotiSpace.xl),
-        const SectionHeader('Coming in later phases'),
+      ],
+    );
+  }
+}
+
+/// Shortcuts to everything computed from the rides on this device. They
+/// work the same with or without an account.
+class _ProgressLinks extends ConsumerWidget {
+  const _ProgressLinks();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(finishedActivitiesProvider).value?.length;
+    final goals = ref.watch(goalsProvider).value?.where((g) => !g.archived);
+    final earned = ref.watch(achievementsProvider).value?.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Your progress'),
         const SizedBox(height: GotiSpace.sm),
-        const Text(
-          'Activity history, analytics, personal records, goals and data '
-          'export arrive with Phase 3, after the recorder (Phase 2).',
-          style: GotiText.bodySecondary,
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _LinkTile(
+                icon: Icons.list_alt_outlined,
+                title: 'Activities',
+                subtitle: count == null
+                    ? 'History, calendar and search'
+                    : '$count ${count == 1 ? 'activity' : 'activities'}',
+                route: Routes.history,
+              ),
+              const Divider(height: 1),
+              const _LinkTile(
+                icon: Icons.insights_outlined,
+                title: 'Analytics',
+                subtitle: 'Totals and trends from 7 days to all time',
+                route: Routes.analytics,
+              ),
+              const Divider(height: 1),
+              _LinkTile(
+                icon: Icons.emoji_events_outlined,
+                title: 'Records & achievements',
+                subtitle: earned == null || earned == 0
+                    ? 'Best efforts, personal bests, milestones'
+                    : '$earned ${earned == 1 ? 'achievement' : 'achievements'} earned',
+                route: Routes.records,
+              ),
+              const Divider(height: 1),
+              _LinkTile(
+                icon: Icons.flag_outlined,
+                title: 'Goals',
+                subtitle: goals == null || goals.isEmpty
+                    ? 'Weekly, monthly and yearly targets'
+                    : '${goals.length} active',
+                route: Routes.goals,
+              ),
+            ],
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _LinkTile extends StatelessWidget {
+  const _LinkTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.route,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon, color: GotiColors.accent),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.go(route),
     );
   }
 }
