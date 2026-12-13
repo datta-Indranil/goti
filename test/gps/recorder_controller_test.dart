@@ -43,7 +43,8 @@ void main() {
         recorderTickerEnabledProvider.overrideWithValue(false),
         currentUserIdProvider.overrideWithValue(userId),
         preferencesProvider.overrideWith(
-          (ref) => Stream.value(const UserPreferences(onboardingCompleted: true)),
+          (ref) =>
+              Stream.value(const UserPreferences(onboardingCompleted: true)),
         ),
       ],
     );
@@ -53,7 +54,10 @@ void main() {
 
   Future<void> ride(int fromIndex, int toIndex) async {
     for (var i = fromIndex; i <= toIndex; i++) {
-      now = DateTime.fromMillisecondsSinceEpoch(t0 + i * 1000 + 200, isUtc: true);
+      now = DateTime.fromMillisecondsSinceEpoch(
+        t0 + i * 1000 + 200,
+        isUtc: true,
+      );
       source.emit(fixAt(t0, i));
       await settle(1);
     }

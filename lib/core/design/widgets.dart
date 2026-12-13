@@ -75,7 +75,10 @@ class StatTile extends StatelessWidget {
               children: [
                 TextSpan(text: measure.value, style: GotiText.metric),
                 if (measure.unit.isNotEmpty)
-                  TextSpan(text: ' ${measure.unit}', style: GotiText.metricUnit),
+                  TextSpan(
+                    text: ' ${measure.unit}',
+                    style: GotiText.metricUnit,
+                  ),
               ],
             ),
           ),
@@ -98,11 +101,18 @@ class StatRow extends StatelessWidget {
         const gap = GotiSpace.lg;
         const minTileWidth = 110.0;
         if (!constraints.maxWidth.isFinite) {
-          return Wrap(spacing: gap, runSpacing: GotiSpace.md, children: children);
+          return Wrap(
+            spacing: gap,
+            runSpacing: GotiSpace.md,
+            children: children,
+          );
         }
         final perRow = math.max(
           1,
-          math.min(children.length, (constraints.maxWidth / minTileWidth).floor()),
+          math.min(
+            children.length,
+            (constraints.maxWidth / minTileWidth).floor(),
+          ),
         );
         final width = (constraints.maxWidth - gap * (perRow - 1)) / perRow;
         return Wrap(

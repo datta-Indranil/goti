@@ -188,8 +188,10 @@ class UnavailableAuthRepository implements AuthRepository {
   Never _unavailable() => throw const NotConfiguredFailure();
 
   @override
-  Future<void> signIn({required String email, required String password}) async =>
-      _unavailable();
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async => _unavailable();
 
   @override
   Future<SignUpOutcome> signUp({

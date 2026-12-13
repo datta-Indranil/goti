@@ -53,7 +53,9 @@ class ActivitySummaryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activity = ref.watch(activityProvider(activityId));
     return switch (activity) {
-      AsyncData(value: final a?) when a.deletedAt == null => _Summary(activity: a),
+      AsyncData(value: final a?) when a.deletedAt == null => _Summary(
+        activity: a,
+      ),
       AsyncData() => Scaffold(
         appBar: AppBar(),
         body: const EmptyState(
@@ -115,7 +117,8 @@ class _Summary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fmt = ref.watch(unitFormatterProvider);
-    final route = ref.watch(activityRouteProvider(activity.id)).value ?? const [];
+    final route =
+        ref.watch(activityRouteProvider(activity.id)).value ?? const [];
     final start = activity.startTime.toLocal();
     final when = DateFormat.yMMMEd().add_jm().format(start);
 
@@ -156,7 +159,10 @@ class _Summary extends ConsumerWidget {
                 GotiCard(
                   child: StatRow(
                     children: [
-                      StatTile(label: 'Distance', measure: fmt.distance(activity.distanceM)),
+                      StatTile(
+                        label: 'Distance',
+                        measure: fmt.distance(activity.distanceM),
+                      ),
                       StatTile(
                         label: 'Moving time',
                         measure: Measure(
@@ -211,10 +217,26 @@ class _SyncStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, text, color) = switch (state) {
-      'synced' => (Icons.cloud_done_outlined, 'Synced to your account', GotiColors.success),
-      'pending' => (Icons.cloud_upload_outlined, 'Waiting to upload', GotiColors.textSecondary),
-      'failed' => (Icons.sync_problem_outlined, "Upload failed — it's safe on this device", GotiColors.warning),
-      _ => (Icons.phone_android_outlined, 'Saved on this device only', GotiColors.textSecondary),
+      'synced' => (
+        Icons.cloud_done_outlined,
+        'Synced to your account',
+        GotiColors.success,
+      ),
+      'pending' => (
+        Icons.cloud_upload_outlined,
+        'Waiting to upload',
+        GotiColors.textSecondary,
+      ),
+      'failed' => (
+        Icons.sync_problem_outlined,
+        "Upload failed — it's safe on this device",
+        GotiColors.warning,
+      ),
+      _ => (
+        Icons.phone_android_outlined,
+        'Saved on this device only',
+        GotiColors.textSecondary,
+      ),
     };
     return Row(
       children: [

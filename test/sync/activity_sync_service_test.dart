@@ -41,8 +41,10 @@ class FakeRemote implements ActivityRemote {
       calls.add('finalize:$expectedPoints');
 
   @override
-  Future<void> updateActivity(String activityId, Map<String, Object?> fields) async =>
-      calls.add('update');
+  Future<void> updateActivity(
+    String activityId,
+    Map<String, Object?> fields,
+  ) async => calls.add('update');
 
   @override
   Future<void> deleteActivity(String activityId) async => calls.add('delete');
@@ -68,22 +70,28 @@ void main() {
     clock: () => now,
   );
 
-  Future<void> seed({String owner = 'u1', int points = 2500, String op = 'upload'}) async {
-    await db.into(db.activities).insert(
-      ActivitiesCompanion.insert(
-        id: 'a1',
-        userId: Value(owner),
-        title: 'Morning ride',
-        status: 'finished',
-        startTime: now,
-        endTime: Value(now.add(const Duration(hours: 1))),
-        elapsedMs: const Value(3600000),
-        movingMs: const Value(3500400),
-        distanceM: const Value(20000),
-        clientUpdatedAt: now,
-        syncState: const Value('pending'),
-      ),
-    );
+  Future<void> seed({
+    String owner = 'u1',
+    int points = 2500,
+    String op = 'upload',
+  }) async {
+    await db
+        .into(db.activities)
+        .insert(
+          ActivitiesCompanion.insert(
+            id: 'a1',
+            userId: Value(owner),
+            title: 'Morning ride',
+            status: 'finished',
+            startTime: now,
+            endTime: Value(now.add(const Duration(hours: 1))),
+            elapsedMs: const Value(3600000),
+            movingMs: const Value(3500400),
+            distanceM: const Value(20000),
+            clientUpdatedAt: now,
+            syncState: const Value('pending'),
+          ),
+        );
     await db.batch((b) {
       b.insertAll(db.processedPoints, [
         for (var i = 0; i < points; i++)
@@ -99,29 +107,39 @@ void main() {
           ),
       ]);
     });
-    await db.into(db.syncQueue).insert(
-      SyncQueueCompanion.insert(
-        entityType: 'activity',
-        entityId: 'a1',
-        operation: op,
-        nextAttemptAt: now,
-      ),
-    );
+    await db
+        .into(db.syncQueue)
+        .insert(
+          SyncQueueCompanion.insert(
+            entityType: 'activity',
+            entityId: 'a1',
+            operation: op,
+            nextAttemptAt: now,
+          ),
+        );
   }
 
-  test('uploads in order: activity, point chunks, statistics, finalize', () async {
-    await seed();
-    final report = await service().syncPending();
-    expect(report.uploaded, 1);
-    expect(remote.calls, [
-      'activity', 'points', 'points', 'points', 'statistics', 'finalize:2500',
-    ]);
-    expect(remote.pointBatches, [1000, 1000, 500]);
-    final a = await db.select(db.activities).getSingle();
-    expect(a.syncState, 'synced');
-    expect(a.syncedAt, isNotNull);
-    expect(await db.select(db.syncQueue).get(), isEmpty);
-  });
+  test(
+    'uploads in order: activity, point chunks, statistics, finalize',
+    () async {
+      await seed();
+      final report = await service().syncPending();
+      expect(report.uploaded, 1);
+      expect(remote.calls, [
+        'activity',
+        'points',
+        'points',
+        'points',
+        'statistics',
+        'finalize:2500',
+      ]);
+      expect(remote.pointBatches, [1000, 1000, 500]);
+      final a = await db.select(db.activities).getSingle();
+      expect(a.syncState, 'synced');
+      expect(a.syncedAt, isNotNull);
+      expect(await db.select(db.syncQueue).get(), isEmpty);
+    },
+  );
 
   test('activity rows use whole seconds and never moving > elapsed', () async {
     await seed();
@@ -155,7 +173,10 @@ void main() {
     await seed();
     remote
       ..failCall = 'activity'
-      ..failOn = const PostgrestException(message: 'check violation', code: '23514');
+      ..failOn = const PostgrestException(
+        message: 'check violation',
+        code: '23514',
+      );
     final report = await service().syncPending();
     expect(report.failed, 1);
     expect((await db.select(db.syncQueue).getSingle()).state, 'failed');
@@ -166,7 +187,10 @@ void main() {
     await seed();
     remote
       ..failCall = 'activity'
-      ..failOn = const PostgrestException(message: 'JWT expired', code: 'PGRST301');
+      ..failOn = const PostgrestException(
+        message: 'JWT expired',
+        code: 'PGRST301',
+      );
     final report = await service().syncPending();
     expect(report.authRequired, isTrue);
     expect((await db.select(db.syncQueue).getSingle()).attempts, 0);
@@ -185,7 +209,8 @@ void main() {
 
   test('a confirmed server delete removes the local tombstone', () async {
     await seed(op: 'delete', points: 1);
-    await (db.update(db.activities)).write(ActivitiesCompanion(deletedAt: Value(now)));
+    await (db.update(db.activities))
+        .write(ActivitiesCompanion(deletedAt: Value(now)));
     final report = await service().syncPending();
     expect(report.deleted, 1);
     expect(remote.calls, ['delete']);

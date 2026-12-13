@@ -388,9 +388,12 @@ class RecorderController extends Notifier<RecorderState> {
     final batch = List<LocationSample>.of(_buffer);
     _buffer.clear();
     _lastFlushMs = _now().millisecondsSinceEpoch;
-    return _write(() => _repo.appendSamples(id, batch), onError: () {
-      _buffer.insertAll(0, batch); // keep them for the next attempt
-    });
+    return _write(
+      () => _repo.appendSamples(id, batch),
+      onError: () {
+        _buffer.insertAll(0, batch); // keep them for the next attempt
+      },
+    );
   }
 
   // -- internals ---------------------------------------------------------------
@@ -458,7 +461,8 @@ class RecorderController extends Notifier<RecorderState> {
     );
     _buffer.add(sample);
     final point = processor.add(sample);
-    if (_buffer.length >= flushEvery || nowMs - _lastFlushMs >= flushIntervalMs) {
+    if (_buffer.length >= flushEvery ||
+        nowMs - _lastFlushMs >= flushIntervalMs) {
       unawaited(flush());
     }
 

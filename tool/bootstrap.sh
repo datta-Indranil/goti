@@ -28,7 +28,7 @@ fi
 python3 tool/configure_platforms.py
 
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 dart fix --apply
 dart format lib test
 flutter analyze

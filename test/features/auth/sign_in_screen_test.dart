@@ -34,8 +34,9 @@ void main() {
     ],
   );
 
-  testWidgets('without a configured backend, explains and offers guest mode',
-      (tester) async {
+  testWidgets('without a configured backend, explains and offers guest mode', (
+    tester,
+  ) async {
     useSurface(tester);
     await tester.pumpWidget(screen(const UnavailableAuthRepository()));
     await tester.pumpAndSettle();
@@ -52,8 +53,9 @@ void main() {
     verify(() => settings.setGuestMode(true)).called(1);
   });
 
-  testWidgets('validates input, then signs in with trimmed email',
-      (tester) async {
+  testWidgets('validates input, then signs in with trimmed email', (
+    tester,
+  ) async {
     useSurface(tester);
     final auth = _MockAuth();
     when(() => auth.isAvailable).thenReturn(true);
@@ -89,13 +91,13 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
 
-    verify(
-      () => auth.signIn(email: 'rider@goti.app', password: 'abc12345'),
-    ).called(1);
+    verify(() => auth.signIn(email: 'rider@goti.app', password: 'abc12345'))
+        .called(1);
   });
 
-  testWidgets('shows the mapped error message when sign-in fails',
-      (tester) async {
+  testWidgets('shows the mapped error message when sign-in fails', (
+    tester,
+  ) async {
     useSurface(tester);
     final auth = _MockAuth();
     when(() => auth.isAvailable).thenReturn(true);

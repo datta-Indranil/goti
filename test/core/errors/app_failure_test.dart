@@ -16,7 +16,9 @@ void main() {
     });
 
     test('rate limits by status code', () {
-      final f = mapAuthError(const AuthException('slow down', statusCode: '429'));
+      final f = mapAuthError(
+        const AuthException('slow down', statusCode: '429'),
+      );
       expect(f.message, contains('Too many attempts'));
     });
 
@@ -26,7 +28,10 @@ void main() {
     });
 
     test('transport errors become NetworkFailure', () {
-      expect(mapAuthError(const SocketException('offline')), isA<NetworkFailure>());
+      expect(
+        mapAuthError(const SocketException('offline')),
+        isA<NetworkFailure>(),
+      );
     });
   });
 

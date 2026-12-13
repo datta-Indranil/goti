@@ -44,17 +44,22 @@ List<LocationSample> ride(
   return out;
 }
 
-LocationSample at(int seq, int t, double lat, {double? hacc = 5, int? received}) =>
-    LocationSample(
-      seq: seq,
-      timestampMs: t,
-      latitude: lat,
-      longitude: startLon,
-      horizontalAccuracy: hacc,
-      speed: 5,
-      speedAccuracy: 0.3,
-      receivedAtMs: received ?? t + 100,
-    );
+LocationSample at(
+  int seq,
+  int t,
+  double lat, {
+  double? hacc = 5,
+  int? received,
+}) => LocationSample(
+  seq: seq,
+  timestampMs: t,
+  latitude: lat,
+  longitude: startLon,
+  horizontalAccuracy: hacc,
+  speed: 5,
+  speedAccuracy: 0.3,
+  receivedAtMs: received ?? t + 100,
+);
 
 void main() {
   test('a clean constant-speed ride is measured exactly', () {
@@ -74,8 +79,16 @@ void main() {
       final p = TrackProcessor();
       expect(p.add(at(0, t0, 95)).status, PointStatus.rejectedInvalid);
       expect(
-        p.add(const LocationSample(
-          seq: 1, timestampMs: t0, latitude: 0, longitude: 0)).status,
+        p
+            .add(
+              const LocationSample(
+                seq: 1,
+                timestampMs: t0,
+                latitude: 0,
+                longitude: 0,
+              ),
+            )
+            .status,
         PointStatus.rejectedInvalid,
       );
       expect(p.add(at(2, t0, double.nan)).status, PointStatus.rejectedInvalid);
@@ -85,25 +98,41 @@ void main() {
     test('duplicate and out-of-order timestamps are rejected', () {
       final p = TrackProcessor();
       p.add(at(0, t0 + 1000, startLat));
-      expect(p.add(at(1, t0 + 1000, startLat)).status,
-          PointStatus.rejectedDuplicate);
+      expect(
+        p.add(at(1, t0 + 1000, startLat)).status,
+        PointStatus.rejectedDuplicate,
+      );
       expect(p.add(at(2, t0, startLat)).status, PointStatus.rejectedDuplicate);
     });
 
-    test('poor accuracy and stale fixes are rejected, unknown accuracy is not',
-        () {
-      final p = TrackProcessor();
-      p.add(at(0, t0, startLat));
-      expect(p.add(at(1, t0 + 1000, north(startLat, 5), hacc: 40)).status,
-          PointStatus.rejectedAccuracy);
-      expect(
-        p.add(at(2, t0 + 2000, north(startLat, 10), received: t0 + 2000 + 15000))
-            .status,
-        PointStatus.rejectedStale,
-      );
-      expect(p.add(at(3, t0 + 3000, north(startLat, 15), hacc: null)).status,
-          PointStatus.accepted);
-    });
+    test(
+      'poor accuracy and stale fixes are rejected, unknown accuracy is not',
+      () {
+        final p = TrackProcessor();
+        p.add(at(0, t0, startLat));
+        expect(
+          p.add(at(1, t0 + 1000, north(startLat, 5), hacc: 40)).status,
+          PointStatus.rejectedAccuracy,
+        );
+        expect(
+          p
+              .add(
+                at(
+                  2,
+                  t0 + 2000,
+                  north(startLat, 10),
+                  received: t0 + 2000 + 15000,
+                ),
+              )
+              .status,
+          PointStatus.rejectedStale,
+        );
+        expect(
+          p.add(at(3, t0 + 3000, north(startLat, 15), hacc: null)).status,
+          PointStatus.accepted,
+        );
+      },
+    );
   });
 
   group('jumps', () {
@@ -154,9 +183,15 @@ void main() {
   test('pausing excludes the paused stretch and never bridges it', () {
     final p = replay(ride(61), const [
       RecordingEvent(
-        kind: RecordingEventKind.pause, timestampMs: t0 + 20500, beforeSeq: 21),
+        kind: RecordingEventKind.pause,
+        timestampMs: t0 + 20500,
+        beforeSeq: 21,
+      ),
       RecordingEvent(
-        kind: RecordingEventKind.resume, timestampMs: t0 + 40500, beforeSeq: 41),
+        kind: RecordingEventKind.resume,
+        timestampMs: t0 + 40500,
+        beforeSeq: 41,
+      ),
     ]);
     final s = p.summary(startMs: t0, endMs: t0 + 60000);
     expect(s.counts[PointStatus.paused], 20);
@@ -226,9 +261,15 @@ void main() {
     final samples = ride(40);
     const events = [
       RecordingEvent(
-        kind: RecordingEventKind.pause, timestampMs: t0 + 10500, beforeSeq: 11),
+        kind: RecordingEventKind.pause,
+        timestampMs: t0 + 10500,
+        beforeSeq: 11,
+      ),
       RecordingEvent(
-        kind: RecordingEventKind.resume, timestampMs: t0 + 15500, beforeSeq: 16),
+        kind: RecordingEventKind.resume,
+        timestampMs: t0 + 15500,
+        beforeSeq: 16,
+      ),
     ];
     final live = TrackProcessor();
     for (final s in samples) {

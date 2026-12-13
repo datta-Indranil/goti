@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goti/core/database/app_database.dart';
 import 'package:goti/core/providers.dart';
 import 'package:goti/features/activities/presentation/activity_summary_screen.dart';
 import 'package:goti/features/record/presentation/route_map.dart';
@@ -17,7 +16,9 @@ import '../../helpers/test_database.dart';
 const t0 = 1765000000000;
 
 void main() {
-  testWidgets('shows saved statistics and saves edited details', (tester) async {
+  testWidgets('shows saved statistics and saves edited details', (
+    tester,
+  ) async {
     useSurface(tester, width: 420, height: 2200);
     final db = openTestDatabase();
     addTearDown(db.close);
@@ -62,7 +63,8 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           preferencesProvider.overrideWith(
-            (ref) => Stream.value(const UserPreferences(onboardingCompleted: true)),
+            (ref) =>
+                Stream.value(const UserPreferences(onboardingCompleted: true)),
           ),
           routeMapBuilderProvider.overrideWithValue(
             ({required route, position, follow = false}) =>
@@ -71,7 +73,9 @@ void main() {
         ],
       ),
     );
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Morning ride'), findsWidgets);
@@ -81,13 +85,20 @@ void main() {
     expect(find.textContaining('61 of 61 location fixes used'), findsOneWidget);
     expect(find.textContaining('route with'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Title'), 'Hatirjheel loop');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Title'),
+      'Hatirjheel loop',
+    );
     await tester.tap(find.text('Everyone'));
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pumpAndSettle();
 
-    final saved = await tester.runAsync(() => db.select(db.activities).getSingle());
+    final saved = await tester.runAsync(
+      () => db.select(db.activities).getSingle(),
+    );
     expect(saved!.title, 'Hatirjheel loop');
     expect(saved.visibility, 'public');
 

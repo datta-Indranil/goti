@@ -41,7 +41,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
   Future<void> _confirmDiscard() async {
     final ok = await _confirm(
       title: 'Discard this ride?',
-      message: 'The recording is deleted from this device. This cannot be undone.',
+      message:
+          'The recording is deleted from this device. This cannot be undone.',
       action: 'Discard',
       destructive: true,
     );
@@ -105,7 +106,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
 
     final state = ref.watch(recorderProvider);
     final fmt = ref.watch(unitFormatterProvider);
-    final active = state.phase.isActive || state.phase == RecordingState.finishing;
+    final active =
+        state.phase.isActive || state.phase == RecordingState.finishing;
 
     return Scaffold(
       appBar: AppBar(
@@ -249,7 +251,10 @@ class _LiveStats extends StatelessWidget {
                     label: 'Avg speed',
                     measure: fmt.speed(m.averageSpeedMps),
                   ),
-                  StatTile(label: 'Max speed', measure: fmt.speed(m.maxSpeedMps)),
+                  StatTile(
+                    label: 'Max speed',
+                    measure: fmt.speed(m.maxSpeedMps),
+                  ),
                   StatTile(
                     label: 'Moving time',
                     measure: Measure(

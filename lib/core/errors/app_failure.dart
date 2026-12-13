@@ -15,7 +15,8 @@ sealed class AppFailure implements Exception {
 
 final class NetworkFailure extends AppFailure {
   const NetworkFailure([
-    super.message = "You're offline or the server can't be reached. "
+    super.message =
+        "You're offline or the server can't be reached. "
         'Your changes are kept on this device.',
   ]);
 }
@@ -33,7 +34,8 @@ final class ValidationFailure extends AppFailure {
 
 final class NotConfiguredFailure extends AppFailure {
   const NotConfiguredFailure([
-    super.message = 'Accounts are not available in this build. '
+    super.message =
+        'Accounts are not available in this build. '
         'You can keep using GOTI on this device.',
   ]);
 }
@@ -79,8 +81,7 @@ AppFailure mapAuthError(Object error) {
       'email_address_invalid' ||
       'validation_failed' => 'Enter a valid email address.',
       'signup_disabled' => 'New sign-ups are currently closed.',
-      'over_email_send_rate_limit' ||
-      'over_request_rate_limit' =>
+      'over_email_send_rate_limit' || 'over_request_rate_limit' =>
         'Too many attempts. Wait a minute and try again.',
       _ => null,
     };

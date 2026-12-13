@@ -22,7 +22,13 @@ Widget _app({required bool recordingSupported}) {
           recordingSupported: recordingSupported,
         ),
         branches: [
-          for (final p in ['/home', '/explore', '/record', '/community', '/profile'])
+          for (final p in [
+            '/home',
+            '/explore',
+            '/record',
+            '/community',
+            '/profile',
+          ])
             StatefulShellBranch(routes: [page(p)]),
         ],
       ),
@@ -48,8 +54,9 @@ void main() {
     expect(find.text('page /explore'), findsOneWidget);
   });
 
-  testWidgets('wide windows use the sidebar; Record hidden without GPS',
-      (tester) async {
+  testWidgets('wide windows use the sidebar; Record hidden without GPS', (
+    tester,
+  ) async {
     useSurface(tester, width: 1300, height: 900);
     await tester.pumpWidget(_app(recordingSupported: false));
     await tester.pumpAndSettle();

@@ -68,26 +68,22 @@ class RecordingRepository {
   ) async {
     if (samples.isEmpty) return;
     await _db.batch((b) {
-      b.insertAll(
-        _db.rawLocationSamples,
-        [
-          for (final s in samples)
-            RawLocationSamplesCompanion.insert(
-              activityId: activityId,
-              seq: s.seq,
-              timestampMs: s.timestampMs,
-              latitude: s.latitude,
-              longitude: s.longitude,
-              altitude: Value(s.altitude),
-              horizontalAccuracy: Value(s.horizontalAccuracy),
-              verticalAccuracy: Value(s.verticalAccuracy),
-              speed: Value(s.speed),
-              speedAccuracy: Value(s.speedAccuracy),
-              receivedAtMs: Value(s.receivedAtMs),
-            ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      );
+      b.insertAll(_db.rawLocationSamples, [
+        for (final s in samples)
+          RawLocationSamplesCompanion.insert(
+            activityId: activityId,
+            seq: s.seq,
+            timestampMs: s.timestampMs,
+            latitude: s.latitude,
+            longitude: s.longitude,
+            altitude: Value(s.altitude),
+            horizontalAccuracy: Value(s.horizontalAccuracy),
+            verticalAccuracy: Value(s.verticalAccuracy),
+            speed: Value(s.speed),
+            speedAccuracy: Value(s.speedAccuracy),
+            receivedAtMs: Value(s.receivedAtMs),
+          ),
+      ], mode: InsertMode.insertOrIgnore);
     });
   }
 
@@ -103,17 +99,15 @@ class RecordingRepository {
                 beforeSeq: event.beforeSeq,
               ),
             );
-        await (_db.update(_db.activities)
-              ..where((t) => t.id.equals(activityId)))
-            .write(
-              ActivitiesCompanion(
-                status: Value(
-                  event.kind == RecordingEventKind.pause
-                      ? 'paused'
-                      : 'recording',
-                ),
-              ),
-            );
+        await (_db.update(
+          _db.activities,
+        )..where((t) => t.id.equals(activityId))).write(
+          ActivitiesCompanion(
+            status: Value(
+              event.kind == RecordingEventKind.pause ? 'paused' : 'recording',
+            ),
+          ),
+        );
       });
 
   Future<List<LocationSample>> loadSamples(String activityId) async {
@@ -302,9 +296,8 @@ class RecordingRepository {
   });
 
   /// Discards an unfinished recording (after the user confirmed).
-  Future<void> discard(String activityId) => (_db.delete(
-    _db.activities,
-  )..where((t) => t.id.equals(activityId))).go();
+  Future<void> discard(String activityId) =>
+      (_db.delete(_db.activities)..where((t) => t.id.equals(activityId))).go();
 
   Stream<LocalActivity?> watchActivity(String activityId) => (_db.select(
     _db.activities,

@@ -10,8 +10,7 @@ class LocalSettings extends Table {
   BoolColumn get onboardingCompleted =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get guestMode => boolean().withDefault(const Constant(false))();
-  TextColumn get distanceUnit =>
-      text().withDefault(const Constant('metric'))();
+  TextColumn get distanceUnit => text().withDefault(const Constant('metric'))();
   TextColumn get defaultVisibility =>
       text().withDefault(const Constant('followers'))();
   BoolColumn get hideStartEnd => boolean().withDefault(const Constant(true))();

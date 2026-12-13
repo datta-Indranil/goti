@@ -159,7 +159,9 @@ class TrackProcessor {
   double _maxSpeedMps = 0;
   double _gainM = 0;
   double _lossM = 0;
-  final Map<PointStatus, int> _counts = {for (final s in PointStatus.values) s: 0};
+  final Map<PointStatus, int> _counts = {
+    for (final s in PointStatus.values) s: 0,
+  };
   final List<double> _accuracies = [];
   int _interruptions = 0;
   int _longestGapMs = 0;
@@ -310,7 +312,7 @@ class TrackProcessor {
     final double motionInput;
     final lastDevice = _lastDeviceSpeed;
     if (deviceOk) {
-      current = deviceSpeed!; // non-null: checked in deviceOk
+      current = deviceSpeed;
       _lastDeviceSpeed = current;
       _lastDeviceT = t;
       motionInput = current;

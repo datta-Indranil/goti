@@ -32,11 +32,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   DistanceUnit get _selectedUnit {
-    final country = WidgetsBinding
-        .instance
-        .platformDispatcher
-        .locale
-        .countryCode;
+    final country =
+        WidgetsBinding.instance.platformDispatcher.locale.countryCode;
     return _unit ?? defaultUnitForCountry(country);
   }
 

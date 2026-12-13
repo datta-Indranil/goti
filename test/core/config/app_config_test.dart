@@ -21,8 +21,10 @@ void main() {
     });
 
     test('url and key must be provided together', () {
-      expect(_config('https://x.supabase.co', '').validate(isReleaseBuild: false),
-          hasLength(1));
+      expect(
+        _config('https://x.supabase.co', '').validate(isReleaseBuild: false),
+        hasLength(1),
+      );
     });
 
     test('accepts https with a publishable key', () {
@@ -41,8 +43,10 @@ void main() {
       expect(local.validate(isReleaseBuild: false), isEmpty);
       expect(local.validate(isReleaseBuild: true), isNotEmpty);
       expect(
-        _config('http://example.com', 'sb_publishable_1')
-            .validate(isReleaseBuild: false),
+        _config(
+          'http://example.com',
+          'sb_publishable_1',
+        ).validate(isReleaseBuild: false),
         isNotEmpty,
       );
     });
@@ -53,8 +57,10 @@ void main() {
       expect(AppConfig.isSecretKey(_jwtWithRole('anon')), isFalse);
       expect(AppConfig.isSecretKey('not.a.jwt'), isFalse);
       expect(
-        _config('https://abc.supabase.co', 'sb_secret_abc')
-            .validate(isReleaseBuild: false),
+        _config(
+          'https://abc.supabase.co',
+          'sb_secret_abc',
+        ).validate(isReleaseBuild: false),
         isNotEmpty,
       );
     });

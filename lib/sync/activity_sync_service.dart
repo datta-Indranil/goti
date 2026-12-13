@@ -34,15 +34,12 @@ enum _Outcome { retry, fail, stop }
 /// delete, confirmed by the server, removes it.
 class ActivitySyncService {
   ActivitySyncService({
-    required AppDatabase db,
-    required ActivityRemote? remote,
-    required String? Function() currentUserId,
+    required this._db,
+    required this._remote,
+    required this._currentUserId,
     DateTime Function()? clock,
     math.Random? random,
-  }) : _db = db,
-       _remote = remote,
-       _currentUserId = currentUserId,
-       _clock = clock ?? DateTime.now,
+  }) : _clock = clock ?? DateTime.now,
        _random = random ?? math.Random();
 
   static final _log = Logger('sync');
@@ -84,8 +81,9 @@ class ActivitySyncService {
       try {
         final done = await _runJob(remote, userId, job);
         if (done != null) {
-          await (_db.delete(_db.syncQueue)..where((t) => t.id.equals(job.id)))
-              .go();
+          await (_db.delete(
+            _db.syncQueue,
+          )..where((t) => t.id.equals(job.id))).go();
           switch (done) {
             case 'upload':
               report.uploaded++;
@@ -103,16 +101,21 @@ class ActivitySyncService {
         }
         final attempts = job.attempts + 1;
         final giveUp = outcome == _Outcome.fail || attempts >= maxAttempts;
-        _log.warning('Sync job ${job.id} failed (${giveUp ? 'giving up' : 'will retry'})', error, stack);
-        await (_db.update(_db.syncQueue)..where((t) => t.id.equals(job.id)))
-            .write(
-              SyncQueueCompanion(
-                attempts: Value(attempts),
-                lastError: Value(_describe(error)),
-                state: Value(giveUp ? 'failed' : 'pending'),
-                nextAttemptAt: Value(now.add(_backoff(attempts))),
-              ),
-            );
+        _log.warning(
+          'Sync job ${job.id} failed (${giveUp ? 'giving up' : 'will retry'})',
+          error,
+          stack,
+        );
+        await (_db.update(
+          _db.syncQueue,
+        )..where((t) => t.id.equals(job.id))).write(
+          SyncQueueCompanion(
+            attempts: Value(attempts),
+            lastError: Value(_describe(error)),
+            state: Value(giveUp ? 'failed' : 'pending'),
+            nextAttemptAt: Value(now.add(_backoff(attempts))),
+          ),
+        );
         if (giveUp) {
           report.failed++;
           await _setSyncState(job.entityId, 'failed');
@@ -172,13 +175,14 @@ class ActivitySyncService {
     }
     await remote.upsertStatistics(statisticsRow(activity));
     await remote.finalize(activity.id, points.length);
-    await (_db.update(_db.activities)..where((t) => t.id.equals(activity.id)))
-        .write(
-          ActivitiesCompanion(
-            syncState: const Value('synced'),
-            syncedAt: Value(_clock().toUtc()),
-          ),
-        );
+    await (_db.update(
+      _db.activities,
+    )..where((t) => t.id.equals(activity.id))).write(
+      ActivitiesCompanion(
+        syncState: const Value('synced'),
+        syncedAt: Value(_clock().toUtc()),
+      ),
+    );
     return 'upload';
   }
 
@@ -209,22 +213,23 @@ class ActivitySyncService {
     };
   }
 
-  static Map<String, Object?> pointRow(LocalActivity a, ProcessedPointRow p) => {
-    'activity_id': a.id,
-    'user_id': a.userId,
-    'seq': p.seq,
-    'recorded_at': DateTime.fromMillisecondsSinceEpoch(
-      p.timestampMs,
-      isUtc: true,
-    ).toIso8601String(),
-    'latitude': p.latitude,
-    'longitude': p.longitude,
-    'altitude': p.altitude,
-    'horizontal_accuracy': p.horizontalAccuracy,
-    'speed': p.speedMps,
-    'processing_status': p.status,
-    'segment': p.segment,
-  };
+  static Map<String, Object?> pointRow(LocalActivity a, ProcessedPointRow p) =>
+      {
+        'activity_id': a.id,
+        'user_id': a.userId,
+        'seq': p.seq,
+        'recorded_at': DateTime.fromMillisecondsSinceEpoch(
+          p.timestampMs,
+          isUtc: true,
+        ).toIso8601String(),
+        'latitude': p.latitude,
+        'longitude': p.longitude,
+        'altitude': p.altitude,
+        'horizontal_accuracy': p.horizontalAccuracy,
+        'speed': p.speedMps,
+        'processing_status': p.status,
+        'segment': p.segment,
+      };
 
   static Map<String, Object?> statisticsRow(LocalActivity a) => {
     'activity_id': a.id,
@@ -239,8 +244,9 @@ class ActivitySyncService {
   };
 
   Future<void> _setSyncState(String activityId, String value) =>
-      (_db.update(_db.activities)..where((t) => t.id.equals(activityId)))
-          .write(ActivitiesCompanion(syncState: Value(value)));
+      (_db.update(_db.activities)..where((t) => t.id.equals(activityId))).write(
+        ActivitiesCompanion(syncState: Value(value)),
+      );
 
   /// Exponential backoff with full jitter: random in (0, min(cap, base·2ⁿ⁻¹)].
   Duration _backoff(int attempts) {
@@ -255,7 +261,9 @@ class ActivitySyncService {
     if (mapDataError(error) is NetworkFailure) return _Outcome.retry;
     if (error is PostgrestException) {
       final code = error.code ?? '';
-      if (code == 'PGRST301' || code == '401' || code == 'PGRST303' ||
+      if (code == 'PGRST301' ||
+          code == '401' ||
+          code == 'PGRST303' ||
           error.message.toLowerCase().contains('jwt')) {
         return _Outcome.stop;
       }

@@ -12,8 +12,7 @@ enum RecordingState {
   finished,
   discarded;
 
-  bool get isActive =>
-      this == acquiring || this == recording || this == paused;
+  bool get isActive => this == acquiring || this == recording || this == paused;
 }
 
 /// Guards every transition so the UI cannot, for example, resume a finished
@@ -47,8 +46,7 @@ class RecordingStateMachine {
       _move(canBeginRecording, RecordingState.recording, 'begin recording');
 
   /// Back out before any recording started (e.g. permission denied).
-  void cancel() =>
-      _move(canBeginRecording, RecordingState.idle, 'cancel');
+  void cancel() => _move(canBeginRecording, RecordingState.idle, 'cancel');
 
   void pause() => _move(canPause, RecordingState.paused, 'pause');
   void resume() => _move(canResume, RecordingState.recording, 'resume');

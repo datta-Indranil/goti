@@ -90,7 +90,9 @@ class SettingsRepository {
     await _db.transaction(() async {
       final now = await read();
       if (now.sameSyncedValuesAs(pending)) {
-        await _write(const LocalSettingsCompanion(settingsNeedSync: Value(false)));
+        await _write(
+          const LocalSettingsCompanion(settingsNeedSync: Value(false)),
+        );
       }
     });
     return true;

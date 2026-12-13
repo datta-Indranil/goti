@@ -11,9 +11,13 @@ import 'package:goti/gps/domain/track_processor.dart';
 /// ground truth) and requires the Dart port to agree point by point.
 void main() {
   final dir = Directory('test/gps/fixtures');
-  final files = dir.listSync().whereType<File>().where(
-    (f) => f.path.endsWith('.json'),
-  ).toList()..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.json'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
   test('fixtures are present', () => expect(files, isNotEmpty));
 
@@ -24,7 +28,10 @@ void main() {
     test('$name: ${fixture['description']}', () {
       // The Dart defaults must equal the configuration the fixture used.
       final config = fixture['config'] as Map<String, dynamic>;
-      expect(const GpsConfig().toJson(), config.map((k, v) => MapEntry(k, v as num)));
+      expect(
+        const GpsConfig().toJson(),
+        config.map((k, v) => MapEntry(k, v as num)),
+      );
 
       final samples = [
         for (final raw in fixture['samples'] as List<dynamic>)
@@ -47,7 +54,11 @@ void main() {
       for (final raw in expected['checkpoints'] as List<dynamic>) {
         final c = raw as List<dynamic>;
         final p = bySeq[c[0] as int]!;
-        expect(p.distanceM, closeTo(_d(c[1]), _tol(c[1])), reason: 'distance @${c[0]}');
+        expect(
+          p.distanceM,
+          closeTo(_d(c[1]), _tol(c[1])),
+          reason: 'distance @${c[0]}',
+        );
         expect(p.segment, c[2], reason: 'segment @${c[0]}');
         expect(p.moving, c[3], reason: 'moving @${c[0]}');
       }
@@ -60,13 +71,22 @@ void main() {
       expect(s.distanceM, closeTo(_d(e['distance_m']), _tol(e['distance_m'])));
       expect(s.movingMs, e['moving_ms']);
       expect(s.elapsedMs, e['elapsed_ms']);
-      expect(s.averageSpeedMps,
-          closeTo(_d(e['average_speed_mps']), _tol(e['average_speed_mps'])));
-      expect(s.maxSpeedMps, closeTo(_d(e['max_speed_mps']), _tol(e['max_speed_mps'])));
-      expect(s.elevationGainM,
-          closeTo(_d(e['elevation_gain_m']), _tol(e['elevation_gain_m'])));
-      expect(s.elevationLossM,
-          closeTo(_d(e['elevation_loss_m']), _tol(e['elevation_loss_m'])));
+      expect(
+        s.averageSpeedMps,
+        closeTo(_d(e['average_speed_mps']), _tol(e['average_speed_mps'])),
+      );
+      expect(
+        s.maxSpeedMps,
+        closeTo(_d(e['max_speed_mps']), _tol(e['max_speed_mps'])),
+      );
+      expect(
+        s.elevationGainM,
+        closeTo(_d(e['elevation_gain_m']), _tol(e['elevation_gain_m'])),
+      );
+      expect(
+        s.elevationLossM,
+        closeTo(_d(e['elevation_loss_m']), _tol(e['elevation_loss_m'])),
+      );
       expect(s.acceptedPoints, e['accepted_points']);
       expect(s.rejectedPoints, e['rejected_points']);
       final counts = e['counts'] as Map<String, dynamic>;

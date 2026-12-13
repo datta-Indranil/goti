@@ -6,12 +6,11 @@ import '../../../core/design/tokens.dart';
 import '../../../core/providers.dart';
 import '../../../gps/application/recorder_controller.dart' show RoutePoint;
 
-typedef RouteMapBuilder =
-    Widget Function({
-      required List<RoutePoint> route,
-      RoutePoint? position,
-      bool follow,
-    });
+typedef RouteMapBuilder = Widget Function({
+  required List<RoutePoint> route,
+  RoutePoint? position,
+  bool follow,
+});
 
 /// Builds the map. Overridden in widget tests, where native maps can't run.
 final routeMapBuilderProvider = Provider<RouteMapBuilder>((ref) {
@@ -52,7 +51,8 @@ class _RouteMapState extends State<RouteMap> {
   static const _dhaka = Geographic(lon: 90.4125, lat: 23.8103);
 
   Geographic? get _focus {
-    final p = widget.position ?? (widget.route.isEmpty ? null : widget.route.last);
+    final p =
+        widget.position ?? (widget.route.isEmpty ? null : widget.route.last);
     return p == null ? null : Geographic(lon: p.lon, lat: p.lat);
   }
 
@@ -60,7 +60,9 @@ class _RouteMapState extends State<RouteMap> {
   void didUpdateWidget(RouteMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     final focus = _focus;
-    if (widget.follow && focus != null && widget.position != oldWidget.position) {
+    if (widget.follow &&
+        focus != null &&
+        widget.position != oldWidget.position) {
       _controller?.moveCamera(CameraUpdate.position(center: focus));
     }
   }
@@ -68,10 +70,9 @@ class _RouteMapState extends State<RouteMap> {
   void _fitRoute() {
     if (widget.follow || widget.route.length < 2) return;
     _controller?.moveCamera(
-      CameraUpdate.points(
-        [for (final p in widget.route) Geographic(lon: p.lon, lat: p.lat)],
-        padding: const EdgeInsets.all(48),
-      ),
+      CameraUpdate.points([
+        for (final p in widget.route) Geographic(lon: p.lon, lat: p.lat),
+      ], padding: const EdgeInsets.all(48)),
     );
   }
 
@@ -91,7 +92,8 @@ class _RouteMapState extends State<RouteMap> {
             polylines: [
               Feature(
                 geometry: LineString.from([
-                  for (final p in widget.route) Geographic(lon: p.lon, lat: p.lat),
+                  for (final p in widget.route)
+                    Geographic(lon: p.lon, lat: p.lat),
                 ]),
               ),
             ],
@@ -101,7 +103,11 @@ class _RouteMapState extends State<RouteMap> {
         if (position != null)
           CircleLayer(
             points: [
-              Feature(geometry: Point(Geographic(lon: position.lon, lat: position.lat))),
+              Feature(
+                geometry: Point(
+                  Geographic(lon: position.lon, lat: position.lat),
+                ),
+              ),
             ],
             radius: const Expression.literal(7),
             color: const Expression.literal(Color(0xFFFFFFFF)),

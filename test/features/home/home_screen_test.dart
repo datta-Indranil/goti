@@ -12,8 +12,9 @@ import 'package:goti/features/settings/domain/user_preferences.dart';
 import '../../helpers/harness.dart';
 
 void main() {
-  testWidgets('new users see real zeros and an explanation, not fake rides',
-      (tester) async {
+  testWidgets('new users see real zeros and an explanation, not fake rides', (
+    tester,
+  ) async {
     useSurface(tester, width: 420, height: 1400);
     await tester.pumpWidget(
       harness(
@@ -35,7 +36,9 @@ void main() {
           thisWeekTotalsProvider.overrideWith(
             (ref) => Stream.value(PeriodTotals.zero),
           ),
-          recentActivitiesProvider.overrideWith((ref) => Stream.value(const [])),
+          recentActivitiesProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
         ],
       ),
     );
@@ -81,7 +84,9 @@ void main() {
               ),
             ),
           ),
-          recentActivitiesProvider.overrideWith((ref) => Stream.value(const [])),
+          recentActivitiesProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
         ],
       ),
     );

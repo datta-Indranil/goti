@@ -41,7 +41,11 @@ class FakeRecorder extends RecorderController {
 void main() {
   late FakeRecorder recorder;
 
-  Future<void> pump(WidgetTester tester, RecorderState state, {bool supported = true}) async {
+  Future<void> pump(
+    WidgetTester tester,
+    RecorderState state, {
+    bool supported = true,
+  }) async {
     useSurface(tester, width: 420, height: 1000);
     recorder = FakeRecorder(state);
     await tester.pumpWidget(
@@ -50,7 +54,8 @@ void main() {
         overrides: [
           recorderProvider.overrideWith(() => recorder),
           preferencesProvider.overrideWith(
-            (ref) => Stream.value(const UserPreferences(onboardingCompleted: true)),
+            (ref) =>
+                Stream.value(const UserPreferences(onboardingCompleted: true)),
           ),
           routeMapBuilderProvider.overrideWithValue(
             ({required route, position, follow = false}) =>
@@ -65,7 +70,10 @@ void main() {
   testWidgets('idle: explains location use and offers Start', (tester) async {
     await pump(tester, const RecorderState());
     expect(find.text('Ready to ride'), findsOneWidget);
-    expect(find.textContaining('only while a ride is being recorded'), findsOneWidget);
+    expect(
+      find.textContaining('only while a ride is being recorded'),
+      findsOneWidget,
+    );
     await tester.tap(find.byIcon(Icons.play_arrow_rounded));
     expect(recorder.calls, ['start']);
   });
@@ -125,7 +133,9 @@ void main() {
     expect(recorder.calls, isEmpty);
   });
 
-  testWidgets('a permanently denied permission links to Settings', (tester) async {
+  testWidgets('a permanently denied permission links to Settings', (
+    tester,
+  ) async {
     await pump(
       tester,
       const RecorderState(issue: RecorderIssue.permissionDeniedForever),

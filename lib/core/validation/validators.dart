@@ -42,7 +42,9 @@ abstract final class Validators {
   }
 
   static String? maxLength(String? value, int max) =>
-      (value?.trim().length ?? 0) > max ? 'Keep it under $max characters.' : null;
+      (value?.trim().length ?? 0) > max
+      ? 'Keep it under $max characters.'
+      : null;
 
   static String? otpCode(String? value) => _code.hasMatch(value?.trim() ?? '')
       ? null

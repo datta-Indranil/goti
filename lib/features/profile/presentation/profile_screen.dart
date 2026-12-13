@@ -78,7 +78,9 @@ class _SignedInProfile extends ConsumerWidget {
         Row(
           children: [
             Icon(
-              needsSync ? Icons.sync_problem_outlined : Icons.cloud_done_outlined,
+              needsSync
+                  ? Icons.sync_problem_outlined
+                  : Icons.cloud_done_outlined,
               size: 16,
               color: needsSync ? GotiColors.warning : GotiColors.success,
             ),
@@ -125,14 +127,20 @@ class _ProfileHeader extends ConsumerWidget {
     return GotiCard(
       child: Row(
         children: [
-          ProfileAvatar(initials: profile.initials, imageUrl: avatarUrl, size: 72),
+          ProfileAvatar(
+            initials: profile.initials,
+            imageUrl: avatarUrl,
+            size: 72,
+          ),
           const SizedBox(width: GotiSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  profile.displayName.isEmpty ? 'Unnamed rider' : profile.displayName,
+                  profile.displayName.isEmpty
+                      ? 'Unnamed rider'
+                      : profile.displayName,
                   style: GotiText.title,
                 ),
                 if (profile.username != null)

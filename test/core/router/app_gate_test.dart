@@ -1,8 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goti/core/router/app_gate.dart';
 
-AppGate gate({bool onboarded = true, bool guest = false, bool signedIn = false}) =>
-    AppGate(onboardingCompleted: onboarded, guestMode: guest, signedIn: signedIn);
+AppGate gate({
+  bool onboarded = true,
+  bool guest = false,
+  bool signedIn = false,
+}) => AppGate(
+  onboardingCompleted: onboarded,
+  guestMode: guest,
+  signedIn: signedIn,
+);
 
 void main() {
   test('stays on splash while loading, sends other locations there', () {

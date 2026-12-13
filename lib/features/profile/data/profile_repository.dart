@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:drift/drift.dart';
 import 'package:logging/logging.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -107,8 +105,7 @@ class ProfileRepository {
       throw const ValidationFailure('Choose an image under 2 MB.');
     }
     final client = _requireClient;
-    final path =
-        '$userId/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final path = '$userId/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {
       await client.storage
           .from(avatarBucket)

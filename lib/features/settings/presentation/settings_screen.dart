@@ -77,12 +77,13 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () async {
-                    final picked = await showModalBottomSheet<ActivityVisibility>(
-                      context: context,
-                      builder: (context) => _VisibilitySheet(
-                        selected: prefs.defaultVisibility,
-                      ),
-                    );
+                    final picked =
+                        await showModalBottomSheet<ActivityVisibility>(
+                          context: context,
+                          builder: (context) => _VisibilitySheet(
+                            selected: prefs.defaultVisibility,
+                          ),
+                        );
                     if (picked != null) {
                       await _update(
                         ref,
@@ -329,10 +330,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        TextButton(
-          onPressed: _busy ? null : _save,
-          child: const Text('Save'),
-        ),
+        TextButton(onPressed: _busy ? null : _save, child: const Text('Save')),
       ],
     );
   }

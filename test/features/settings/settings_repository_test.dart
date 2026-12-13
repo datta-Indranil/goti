@@ -60,13 +60,16 @@ void main() {
 
   test('server JSON uses the database column names', () async {
     final json = (await repo.read()).toServerJson();
-    expect(json.keys, containsAll(<String>[
-      'distance_unit',
-      'default_activity_visibility',
-      'hide_start_end',
-      'start_end_trim_m',
-      'auto_accept_followers',
-    ]));
+    expect(
+      json.keys,
+      containsAll(<String>[
+        'distance_unit',
+        'default_activity_visibility',
+        'hide_start_end',
+        'start_end_trim_m',
+        'auto_accept_followers',
+      ]),
+    );
     expect(json['default_activity_visibility'], 'followers');
   });
 }

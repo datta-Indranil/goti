@@ -75,8 +75,7 @@ class AdaptiveShell extends StatelessWidget {
     final selected = destinations.indexWhere(
       (d) => d.branch == navigationShell.currentIndex,
     );
-    final wide =
-        MediaQuery.sizeOf(context).width >= GotiBreakpoints.sidebar;
+    final wide = MediaQuery.sizeOf(context).width >= GotiBreakpoints.sidebar;
 
     if (!wide) {
       return Scaffold(

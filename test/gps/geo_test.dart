@@ -16,15 +16,19 @@ void main() {
   });
 
   test('symmetric, zero for identical points, stable near antipodes', () {
-    expect(haversineM(23.78, 90.41, 22.33, 91.83),
-        closeTo(haversineM(22.33, 91.83, 23.78, 90.41), 1e-9));
+    expect(
+      haversineM(23.78, 90.41, 22.33, 91.83),
+      closeTo(haversineM(22.33, 91.83, 23.78, 90.41), 1e-9),
+    );
     expect(haversineM(23.78, 90.41, 23.78, 90.41), 0);
     expect(haversineM(0, 0, 0, 180), closeTo(math.pi * earthRadiusM, 1e-6));
   });
 
   test('Dhaka to Chattogram is about 212 km in a straight line', () {
     // Shahbag (23.7380, 90.3957) to GEC Circle (22.3593, 91.8213).
-    expect(haversineM(23.7380, 90.3957, 22.3593, 91.8213) / 1000,
-        closeTo(211.6, 0.5));
+    expect(
+      haversineM(23.7380, 90.3957, 22.3593, 91.8213) / 1000,
+      closeTo(211.6, 0.5),
+    );
   });
 }

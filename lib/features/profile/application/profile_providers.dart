@@ -24,10 +24,12 @@ final myProfileProvider = StreamProvider<Profile?>((ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(null);
   final repo = ref.watch(profileRepositoryProvider);
-  repo.refresh(userId).then<void>(
-    (_) {},
-    onError: (Object error) => _log.fine('Profile refresh skipped: $error'),
-  );
+  repo
+      .refresh(userId)
+      .then<void>(
+        (_) {},
+        onError: (Object error) => _log.fine('Profile refresh skipped: $error'),
+      );
   return repo.watchCached(userId);
 });
 
@@ -46,9 +48,8 @@ class ProfileEditor extends Notifier<AsyncValue<void>> {
     return id;
   }
 
-  Future<bool> save(ProfileChanges changes) => _run(
-    () => _repo.update(_requireUser(), changes),
-  );
+  Future<bool> save(ProfileChanges changes) =>
+      _run(() => _repo.update(_requireUser(), changes));
 
   Future<bool> uploadAvatar(
     Uint8List bytes,
@@ -77,5 +78,6 @@ class ProfileEditor extends Notifier<AsyncValue<void>> {
   }
 }
 
-final profileEditorProvider =
-    NotifierProvider<ProfileEditor, AsyncValue<void>>(ProfileEditor.new);
+final profileEditorProvider = NotifierProvider<ProfileEditor, AsyncValue<void>>(
+  ProfileEditor.new,
+);

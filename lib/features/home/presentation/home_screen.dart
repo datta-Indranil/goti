@@ -38,7 +38,12 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Home')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(gutter, GotiSpace.sm, gutter, GotiSpace.xxl),
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          GotiSpace.sm,
+          gutter,
+          GotiSpace.xxl,
+        ),
         children: [
           if (!wide)
             ...main
@@ -214,7 +219,10 @@ class _ActivitySummaryCard extends StatelessWidget {
           const SizedBox(height: GotiSpace.md),
           StatRow(
             children: [
-              StatTile(label: 'Distance', measure: fmt.distance(activity.distanceM)),
+              StatTile(
+                label: 'Distance',
+                measure: fmt.distance(activity.distanceM),
+              ),
               StatTile(
                 label: 'Moving time',
                 measure: Measure(
@@ -249,12 +257,21 @@ class _ComingNextPanel extends StatelessWidget {
         children: [
           SectionHeader('On your dashboard soon'),
           SizedBox(height: GotiSpace.md),
-          _Upcoming(Icons.emoji_events_outlined, 'Personal records',
-              'Fastest 400 m, 1 km, 5 km and 10 km, longest ride, biggest climb.'),
-          _Upcoming(Icons.flag_outlined, 'Goals',
-              'Weekly, monthly and yearly distance, ride count and elevation.'),
-          _Upcoming(Icons.insights_outlined, 'Trends',
-              '7-day to all-time charts with comparisons to the previous period.'),
+          _Upcoming(
+            Icons.emoji_events_outlined,
+            'Personal records',
+            'Fastest 400 m, 1 km, 5 km and 10 km, longest ride, biggest climb.',
+          ),
+          _Upcoming(
+            Icons.flag_outlined,
+            'Goals',
+            'Weekly, monthly and yearly distance, ride count and elevation.',
+          ),
+          _Upcoming(
+            Icons.insights_outlined,
+            'Trends',
+            '7-day to all-time charts with comparisons to the previous period.',
+          ),
         ],
       ),
     );

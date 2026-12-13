@@ -17,7 +17,11 @@ Widget harness(Widget child, {List<Override> overrides = const []}) {
 }
 
 /// Uses a tall logical surface so whole forms are laid out without scrolling.
-void useSurface(WidgetTester tester, {double width = 800, double height = 1600}) {
+void useSurface(
+  WidgetTester tester, {
+  double width = 800,
+  double height = 1600,
+}) {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
