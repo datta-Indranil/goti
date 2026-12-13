@@ -1,0 +1,177 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/activities/presentation/activity_summary_screen.dart';
+import '../../features/auth/application/auth_providers.dart';
+import '../../features/auth/presentation/password_reset_screens.dart';
+import '../../features/auth/presentation/sign_in_screen.dart';
+import '../../features/auth/presentation/sign_up_screen.dart';
+import '../../features/auth/presentation/verify_email_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/planned/presentation/planned_feature_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/record/presentation/record_screen.dart';
+import '../../features/settings/application/settings_providers.dart';
+import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/shell/adaptive_shell.dart';
+import '../../features/splash/splash_screen.dart';
+import 'app_gate.dart';
+
+/// Combines local preferences and auth state. Null while either is loading.
+final appGateProvider = Provider<AppGate?>((ref) {
+  final prefs = ref.watch(preferencesProvider).value;
+  final auth = ref.watch(authStateProvider).value;
+  if (prefs == null || auth == null) return null;
+  return AppGate(
+    onboardingCompleted: prefs.onboardingCompleted,
+    guestMode: prefs.guestMode,
+    signedIn: auth.isSignedIn,
+  );
+});
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<AppGate?>(null);
+  ref.listen<AppGate?>(
+    appGateProvider,
+    (_, next) => refresh.value = next,
+    fireImmediately: true,
+  );
+
+  final router = GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) =>
+        resolveRedirect(refresh.value, state.matchedLocation),
+    routes: [
+      GoRoute(
+        path: Routes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: Routes.signIn,
+        builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: Routes.signUp,
+        builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: Routes.verify,
+        builder: (context, state) => VerifyEmailScreen(
+          email: state.uri.queryParameters['email'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: Routes.forgotPassword,
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: Routes.resetPassword,
+        builder: (context, state) => ResetPasswordScreen(
+          email: state.uri.queryParameters['email'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/activity/:id',
+        builder: (context, state) =>
+            ActivitySummaryScreen(activityId: state.pathParameters['id']!),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) =>
+            AdaptiveShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.explore,
+                builder: (context, state) => const PlannedFeatureScreen(
+                  title: 'Explore',
+                  phase: 4,
+                  icon: Icons.map_outlined,
+                  summary:
+                      'Maps and route planning need the routing and map '
+                      'provider work scheduled for Phase 4.',
+                  capabilities: [
+                    'Interactive OpenStreetMap map with your location',
+                    'Plan routes by tapping the map, routed on real roads and '
+                        'cycle paths',
+                    'Elevation profile, distance and difficulty estimate',
+                    'Save, import and export routes as GPX',
+                  ],
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.record,
+                builder: (context, state) => const RecordScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.community,
+                builder: (context, state) => const PlannedFeatureScreen(
+                  title: 'Community',
+                  phase: 5,
+                  icon: Icons.groups_outlined,
+                  summary:
+                      'Social features come after the recorder is proven '
+                      'reliable. Privacy rules are already enforced by the '
+                      'server.',
+                  capabilities: [
+                    'Follow riders, approve follow requests',
+                    'Activity feed, likes and comments',
+                    'Block and report',
+                  ],
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.profile,
+                builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'settings',
+                    builder: (context, state) => const SettingsScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
+  return router;
+});

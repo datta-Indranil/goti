@@ -1,0 +1,43 @@
+# Supabase CLI configuration for local development (`supabase start`).
+# Only GOTI-specific settings are listed; everything else uses CLI defaults.
+# Hosted projects: mirror the [auth.email] settings and templates in the dashboard
+# (Authentication → Email Templates / Providers).
+project_id = "goti"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+# GOTI verifies sign-up and password reset with 6-digit codes typed into the app, so the
+# flows work identically on Android, iOS, Windows and macOS without deep-link setup.
+otp_length = 6
+otp_expiry = 3600
+max_frequency = "60s"
+
+[auth.email.template.confirmation]
+subject = "Your GOTI confirmation code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Your GOTI password reset code"
+content_path = "./supabase/templates/recovery.html"
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"

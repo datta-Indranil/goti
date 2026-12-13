@@ -1,0 +1,66 @@
+# Development Roadmap & Acceptance Criteria
+
+A phase is "done" only when every acceptance item is checked and recorded in `docs/TEST_REPORT.md`. Items that need hardware are marked 📱 and must be run on physical devices.
+
+## Phase 0: Product & technical validation ✅ (2026-12-11)
+
+- [x] Environment inspected. Flutter is **not** installable in the authoring sandbox (pub.dev and Google storage blocked). Recorded in KNOWN_LIMITATIONS
+- [x] Flutter 3.50 / Dart 3.14 and all package versions verified from pub.dev metadata and library sources
+- [x] Material decoupling (`material_ui`) accounted for
+- [x] GPS and background limits reviewed per platform (GPS_RECORDING.md, PLATFORMS.md)
+- [x] Architecture, ER diagram, navigation map, design system, sync design, capability matrix, folder structure
+
+## Phase 1: Working foundation (code written 2026-12-11, verification partly blocked)
+
+Acceptance:
+
+- [ ] `tool/bootstrap.sh` creates the Android/iOS/macOS/Windows folders and applies the platform configuration
+- [ ] `dart run build_runner build` succeeds; `flutter analyze` reports 0 issues; `dart format --set-exit-if-changed` passes
+- [ ] `flutter test`: all unit and widget tests pass
+- [x] Supabase migrations apply cleanly on PostgreSQL 16 (spatial migration skipped: no PostGIS); 55 SQL assertions pass (RLS, privacy, constraints, idempotency, rate limits)
+- [ ] Spatial migration applies on a Supabase stack (`supabase db reset`); the SQL tests pass via `run_against.sh`
+- [ ] 📱 App launches on Android, iOS, macOS and Windows; onboarding → sign up → code verification → home works against a local Supabase
+- [ ] 📱 Launch with networking disabled: app opens, signed-in session is kept, settings are editable, and they sync after reconnect
+- [ ] Guest mode works with no Supabase configuration at all
+- [ ] Desktop window ≥ 840 px shows the sidebar layout; resizing below that switches to the bottom bar without losing state
+
+## Phase 2: GPS MVP
+
+**Phase 2a (done 2026-12-13, ahead of Phase 1 acceptance because the network block stopped Phase 1 verification):** the pure-Dart processing engine (`lib/gps/domain`), validated through an executable Python specification on simulated rides (docs/GPS_VALIDATION.md), with golden fixtures the Dart tests replay. **Phase 2b (code written 2026-12-13):**
+
+- geolocator location source (Android foreground service, iOS background mode)
+- Drift schema v2
+- recording repository with batched raw writes
+- recorder controller (start/pause/resume/finish/discard, crash recovery)
+- Record screen with live stats and a MapLibre map
+- ride summary (edit, visibility, delete)
+- activity outbox and sync service
+- server `finalize_activity_upload`, plus PostGIS route trimming
+- platform permissions
+
+The SQL is tested (63 assertions). The Dart is untested until `flutter test` runs. The 📱 field tests below are still required.
+
+geolocator integration, the `lib/gps` pipeline with its full unit-test suite, recording UI (live map, metrics, GPS status), pause/resume, finish/save/discard, background recording (Android foreground service, iOS background mode), crash recovery, the local outbox, activity upload with server finalize (PostGIS trimming).
+
+Acceptance highlights:
+
+- Distance error under 2% against a measured course in 📱 field tests on at least two Android phones and one iPhone
+- 📱 A 60-minute ride with the screen locked
+- No data loss when the app is killed mid-ride: raw samples persist and recovery is offered
+- An offline ride syncs exactly once after reconnecting
+
+## Phase 3: Activity & analytics
+
+Ride summary (charts, editing, photos, visibility, GPX export, delete), history (list, calendar, filters, search, sort), dashboard with real aggregates, analytics with period filters and previous-period deltas, personal records (400 m/1 km/5 km/10 km best efforts by a sliding window over accepted points, longest ride, highest elevation, top average speed, monthly and annual distance), goals and progress, verifiable achievements, GPX import with validation, CSV/JSON export, account data export.
+
+## Phase 4: Routes & maps
+
+Explore map with current location, provider-configurable tiles, openrouteservice → Valhalla routing client, tap-to-plan routes with real road/cycle routing, elevation profile, difficulty estimate (distance + climbing per km), saved routes, GPX route import/export, offline map caching where the MapLibre platform supports it.
+
+## Phase 5: Community
+
+Profiles, follow/approve/remove, feed (server-side visibility via the existing RLS), likes, comments, notifications (in-app first), block/report, privacy zones UI. Server-side trimming is already enforced from Phase 2.
+
+## Phase 6: Cross-platform release
+
+Signed Android App Bundle, iOS/macOS archives (SPM), Windows MSIX, store metadata, privacy policy, release checklist, full 📱 device matrix, performance budget (cold start under 2 s on a mid-range Android phone, 60 fps recording screen).

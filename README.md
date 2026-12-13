@@ -1,0 +1,78 @@
+# GOTI (গতি)
+
+**Track your movement. Discover your limits.**
+
+GOTI is a cycling app that is free first, private first and works offline first. It runs on Android, iOS, Windows and macOS from one Flutter codebase, backed by Supabase (PostgreSQL + PostGIS).
+
+> **Status:** The Phase 1 foundation and the Phase 2 recorder are written. That covers GPS recording with a live map, crash recovery, the ride summary and upload sync. The database and the GPS algorithm are tested. The Flutter code has not been compiled yet, so run `tool/bootstrap.sh` first. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
+
+## Quick start
+
+Requirements:
+
+- Flutter **3.50 stable** (minimum 3.47) with Dart 3.13+
+- Xcode (iOS/macOS), Android Studio (Android), Visual Studio with "Desktop development with C++" (Windows)
+- Optional: [Supabase CLI](https://supabase.com/docs/guides/cli) and Docker, for a local backend
+
+```bash
+# 1. Generate platform folders, apply platform config, get packages, codegen, analyze, test
+tool/bootstrap.sh
+
+# 2a. Run without a backend (guest / local-only mode)
+flutter run
+
+# 2b. …or with a local Supabase backend
+supabase start                       # prints the API URL and the publishable (anon) key
+supabase db reset                    # applies supabase/migrations
+cp env/env.example.json env/dev.json # paste the URL + publishable key
+flutter run --dart-define-from-file=env/dev.json
+```
+
+On the Android emulator, use `http://10.0.2.2:54321` as the Supabase URL. Local Supabase sends emails to Inbucket/Mailpit (`supabase status` shows the URL), where you will find the 6-digit codes for sign-up and password reset.
+
+**Never** put a `service_role` or `sb_secret_…` key in an env file. The app refuses to start with one.
+
+## Tests
+
+| What | Command |
+|---|---|
+| Dart unit + widget tests | `flutter test` |
+| Database migrations, RLS and privacy (throw-away PostgreSQL) | `supabase/tests/local/run_local.sh` |
+| GPS algorithm accuracy on simulated rides | `python3 tool/gps_reference/evaluate.py` |
+| Same SQL tests against a local Supabase stack | `supabase/tests/run_against.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| Everything, in CI | `.github/workflows/ci.yml` |
+
+## Project layout
+
+```
+lib/
+  core/        config, database (Drift), design system, errors, router, units, validation
+  features/    onboarding, auth, profile, settings, home, shell, planned (later-phase screens)
+supabase/      migrations, SQL tests, email templates, CLI config
+docs/          architecture and specs (start with docs/ARCHITECTURE.md)
+tool/          bootstrap.sh, configure_platforms.py
+```
+
+## Documentation
+
+| | |
+|---|---|
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Layers, runtime modes, folder structure |
+| [TECH_STACK](docs/TECH_STACK.md) | Verified package versions and rejected options |
+| [DATABASE](docs/DATABASE.md) | ER diagram, RLS model, idempotency |
+| [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) | Tokens, components, navigation map |
+| [GPS_RECORDING](docs/GPS_RECORDING.md) | Recording engine design |
+| [GPS_VALIDATION](docs/GPS_VALIDATION.md) | Simulated accuracy results and rejected approaches |
+| [OFFLINE_SYNC](docs/OFFLINE_SYNC.md) | Outbox, retries, conflicts |
+| [PLATFORMS](docs/PLATFORMS.md) | Capability matrix and platform config |
+| [MAPS_ROUTING_AND_COSTS](docs/MAPS_ROUTING_AND_COSTS.md) | Tile and routing providers, free tiers, costs |
+| [SECURITY_PRIVACY](docs/SECURITY_PRIVACY.md) | Controls and threat notes |
+| [ROADMAP](docs/ROADMAP.md) | Phases and acceptance criteria |
+| [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md) | Honest list of what doesn't work |
+| [TEST_REPORT](docs/TEST_REPORT.md) / [DEV_LOG](docs/DEV_LOG.md) | Results and history |
+
+## Credits and licences
+
+- Map data © OpenStreetMap contributors (ODbL), from Phase 4.
+- Inter typeface © The Inter Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).
+- GOTI's name, logo and interface are original. GOTI is not affiliated with Strava.

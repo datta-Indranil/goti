@@ -1,0 +1,120 @@
+# GOTI — Technical Architecture
+
+Status: Phase 0 deliverable, written 2026-12-11. Treat this as the contract the code follows. When code and this document disagree, fix one of them in the same change.
+
+## 1. Product architecture
+
+GOTI is a single Flutter codebase shipped to Android, iOS, Windows and macOS. Each device has its own SQLite database, which the app reads and writes directly. Supabase is a sync and social backend. It is never required to record or review a ride.
+
+```
+GOTI application (one Flutter codebase)
+ |
+ |-- Presentation ............ screens, widgets, design system (lib/features/*/presentation, lib/core/design)
+ |-- Application ............. Riverpod controllers / use cases (lib/features/*/application)
+ |-- Domain .................. pure Dart models + rules, no Flutter imports (lib/features/*/domain, lib/gps/*)
+ |-- Data .................... repositories: Drift (local) and Supabase (remote) (lib/features/*/data)
+ |-- Platform services ....... location, secure storage, connectivity, file pickers (lib/core/platform)
+ |
+ |-- GPS Recording Engine .... lib/gps/ — pure Dart pipeline + platform location adapter   (Phase 2)
+ |-- Local SQLite (Drift) .... lib/core/database/ — the device's source of truth
+ |-- Map & Routing layer ..... lib/features/explore/ — MapLibre + configurable tile/routing providers (Phase 4)
+ |-- Analytics engine ........ lib/features/analytics/ — pure Dart aggregations over local data (Phase 3)
+ |
+ '-- Synchronization service . lib/sync/ — outbox queue, retries, idempotent upserts         (Phase 2–3)
+            |
+            v
+     Supabase backend
+       PostgreSQL 15+ ── PostGIS (spatial columns, privacy-zone trimming)
+       Auth (email + password, OTP codes)  ── Storage (avatars, activity photos)
+       Row Level Security on every table   ── Edge Functions only where a service key is unavoidable
+```
+
+### Dependency rule
+
+Dependencies point inward: `presentation → application → domain ← data`. Domain code (`lib/gps`, `*/domain`) imports nothing from Flutter, Drift or Supabase, so it can run in plain `dart test` and in a background isolate. Repositories implement interfaces declared next to the domain models. Platform specifics hide behind small interfaces (`LocationSource`, `SessionStore`), so tests can swap in fakes.
+
+### Why not more layers
+
+There are no separate "use case" classes for one-line repository calls. A Riverpod `Notifier` is the application layer. A dedicated use case class is warranted only when logic spans several repositories, for example finishing a ride: process the samples, save the activity, then enqueue the sync job.
+
+## 2. Runtime modes
+
+| Mode | When | What works |
+|---|---|---|
+| Signed in, online | Normal | Everything; sync runs in the background |
+| Signed in, offline | No network | Record, review, history, analytics, settings. Changes queue for sync. The session is kept even if a token refresh fails because of the network |
+| Guest (local only) | User picks "Use without an account" | Everything that is local. Nothing leaves the device. Signing in later offers to attach local activities to the account |
+| Not configured | Build has no Supabase URL/key | Guest mode only, with a banner explaining why. This lets contributors run the app without a backend |
+
+## 3. State management and navigation
+
+- **Riverpod 3.** Plain `Provider`, `NotifierProvider`, `AsyncNotifierProvider` and `StreamProvider`, with no code generation for providers. This keeps `build_runner` limited to Drift and Freezed.
+- **GoRouter.** One router owned by a provider. `redirect` implements the onboarding and auth gates. `refreshListenable` listens to auth and settings changes. A `StatefulShellRoute.indexedStack` holds the five primary destinations, so each tab keeps its own stack.
+- **Adaptive shell.** Below 840 logical px wide the shell is a bottom `NavigationBar`. At 840 px and above it is a left sidebar, a main area and an optional right-hand context panel at 1200 px and above. The mobile layout is never stretched across a desktop window.
+
+## 4. Error handling
+
+- Repositories throw typed `AppFailure`s (`NetworkFailure`, `AuthFailure(code)`, `ValidationFailure`, `StorageFailure`, `NotConfiguredFailure`).
+- `AsyncValue` carries failures to the UI. Screens map them to short human messages through `failureMessage()`, never raw exception text.
+- Nothing swallows errors silently. Errors that are unexpected and not user-facing are logged via `package:logging`. A crash reporter is a later decision (see KNOWN_LIMITATIONS).
+
+## 5. Configuration and secrets
+
+- Build-time configuration uses `--dart-define-from-file=env/<flavor>.json`. The template is `env/env.example.json`. Real env files are git-ignored.
+- Only the Supabase **publishable** (anon) key ever ships in the client. `AppConfig` refuses to start with a key that looks like a secret or service-role key, and supabase_flutter 2.18 performs the same check. Service-role keys live only in Supabase Edge Function secrets.
+- Tile and routing provider URLs are configuration values, not constants (see MAPS_ROUTING_AND_COSTS.md).
+
+## 6. Project folder structure
+
+```
+goti/
+├── lib/
+│   ├── main.dart                  # entry point → bootstrap()
+│   ├── bootstrap.dart             # config, Supabase init, DB open, ProviderScope
+│   ├── app.dart                   # MaterialApp.router + theme + localization
+│   ├── core/
+│   │   ├── config/                # AppConfig (dart-define), provider config
+│   │   ├── database/              # Drift database, tables, DAOs
+│   │   ├── design/                # tokens, theme, reusable widgets
+│   │   ├── errors/                # AppFailure + messages
+│   │   ├── platform/              # secure session storage, platform capability checks
+│   │   ├── router/                # GoRouter, routes, adaptive shell
+│   │   └── units/                 # metric/imperial conversion + formatting
+│   ├── features/
+│   │   ├── onboarding/            # presentation + application
+│   │   ├── auth/                  # data / application / presentation
+│   │   ├── profile/               # domain / data / application / presentation
+│   │   ├── settings/              # domain / data / application / presentation
+│   │   ├── home/                  # dashboard (reads local activity aggregates)
+│   │   ├── record/                # Phase 2 — recording UI
+│   │   ├── explore/               # Phase 4 — maps & routes
+│   │   ├── community/             # Phase 5 — social
+│   │   └── activities/            # Phase 3 — history, detail, summary
+│   ├── gps/                       # Phase 2 — pure Dart recording engine
+│   └── sync/                      # Phase 2–3 — outbox + sync worker
+├── test/                          # unit + widget tests (mirrors lib/)
+├── integration_test/              # device tests (Phase 2+)
+├── supabase/
+│   ├── migrations/                # ordered SQL migrations
+│   ├── tests/                     # SQL assertion tests (RLS, constraints) + local runner
+│   └── config.toml                # Supabase CLI config (auth OTP settings)
+├── env/env.example.json           # configuration template
+├── tool/                          # bootstrap + platform configuration scripts
+├── assets/fonts/                  # Inter (SIL OFL 1.1)
+└── docs/                          # architecture, specs, logs
+```
+
+## 7. Related documents
+
+| Topic | Document |
+|---|---|
+| Versions, licences, rejected options | TECH_STACK.md |
+| Database schema, ER diagram, RLS | DATABASE.md |
+| Screen map, design system | DESIGN_SYSTEM.md |
+| GPS engine | GPS_RECORDING.md |
+| Offline-first sync | OFFLINE_SYNC.md |
+| Platform capability matrix and setup | PLATFORMS.md |
+| Maps, routing, free tiers, costs | MAPS_ROUTING_AND_COSTS.md |
+| Security and privacy | SECURITY_PRIVACY.md |
+| Phases and acceptance criteria | ROADMAP.md |
+| What doesn't work yet / platform limits | KNOWN_LIMITATIONS.md |

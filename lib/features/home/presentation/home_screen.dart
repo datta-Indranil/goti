@@ -1,0 +1,293 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/design/theme.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../../core/providers.dart';
+import '../../../core/router/app_gate.dart';
+import '../../../core/units/units.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../settings/application/settings_providers.dart';
+import '../application/home_providers.dart';
+import '../data/activity_stats_repository.dart';
+
+/// Dashboard. Every number comes from the local activities table; with no
+/// rides it shows real zeros and explains what will appear.
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wide =
+        MediaQuery.sizeOf(context).width >= GotiBreakpoints.contextPanel;
+    final gutter = MediaQuery.sizeOf(context).width >= GotiBreakpoints.sidebar
+        ? GotiSpace.gutterDesktop
+        : GotiSpace.gutterMobile;
+
+    final main = <Widget>[
+      const _StatusBanners(),
+      const _WeeklySnapshotCard(),
+      const SizedBox(height: GotiSpace.xl),
+      const _RecentActivities(),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Home')),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(gutter, GotiSpace.sm, gutter, GotiSpace.xxl),
+        children: [
+          if (!wide)
+            ...main
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: Column(children: main)),
+                const SizedBox(width: GotiSpace.xl),
+                const Expanded(flex: 2, child: _ComingNextPanel()),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBanners extends ConsumerWidget {
+  const _StatusBanners();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(appConfigProvider);
+    final guest = ref.watch(preferencesProvider).value?.guestMode ?? false;
+    final signedIn = ref.watch(currentUserIdProvider) != null;
+    final banners = <Widget>[
+      if (!config.hasBackend)
+        const InlineBanner(
+          tone: BannerTone.warning,
+          icon: Icons.cloud_off_outlined,
+          message:
+              'This build has no server configured. Everything is stored on '
+              'this device only.',
+        )
+      else if (guest && !signedIn)
+        const InlineBanner(
+          icon: Icons.phone_android_outlined,
+          message:
+              'Guest mode: your data stays on this device. Sign in from '
+              'Profile to sync across devices.',
+        ),
+    ];
+    if (banners.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: GotiSpace.lg),
+      child: Column(children: banners),
+    );
+  }
+}
+
+class _WeeklySnapshotCard extends ConsumerWidget {
+  const _WeeklySnapshotCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final totals = ref.watch(thisWeekTotalsProvider);
+    final fmt = ref.watch(unitFormatterProvider);
+
+    return GotiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeader('This week'),
+          const SizedBox(height: GotiSpace.md),
+          switch (totals) {
+            AsyncData(:final value) => _TotalsRow(totals: value, fmt: fmt),
+            AsyncError() => const Text(
+              "This week's totals couldn't be loaded.",
+              style: GotiText.bodySecondary,
+            ),
+            _ => const SizedBox(
+              height: 52,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          },
+        ],
+      ),
+    );
+  }
+}
+
+class _TotalsRow extends StatelessWidget {
+  const _TotalsRow({required this.totals, required this.fmt});
+
+  final PeriodTotals totals;
+  final UnitFormatter fmt;
+
+  @override
+  Widget build(BuildContext context) {
+    return StatRow(
+      children: [
+        StatTile(label: 'Rides', measure: Measure('${totals.rides}', '')),
+        StatTile(label: 'Distance', measure: fmt.distance(totals.distanceM)),
+        StatTile(
+          label: 'Moving time',
+          measure: Measure(
+            UnitFormatter.compactDuration(totals.movingTime),
+            '',
+          ),
+        ),
+        StatTile(
+          label: 'Elevation',
+          measure: fmt.elevation(totals.elevationGainM),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecentActivities extends ConsumerWidget {
+  const _RecentActivities();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recent = ref.watch(recentActivitiesProvider);
+    final fmt = ref.watch(unitFormatterProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader('Recent activities'),
+        const SizedBox(height: GotiSpace.md),
+        switch (recent) {
+          AsyncData(:final value) when value.isEmpty => const GotiCard(
+            child: EmptyState(
+              icon: Icons.directions_bike,
+              title: 'No rides yet',
+              message:
+                  'Tap Record to track your first ride. Your weekly progress, '
+                  'recent rides, records and goals will appear here.',
+            ),
+          ),
+          AsyncData(:final value) => Column(
+            children: [
+              for (final a in value)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: GotiSpace.md),
+                  child: _ActivitySummaryCard(activity: a, fmt: fmt),
+                ),
+            ],
+          ),
+          AsyncError() => const Text(
+            "Recent activities couldn't be loaded.",
+            style: GotiText.bodySecondary,
+          ),
+          _ => const SizedBox.shrink(),
+        },
+      ],
+    );
+  }
+}
+
+class _ActivitySummaryCard extends StatelessWidget {
+  const _ActivitySummaryCard({required this.activity, required this.fmt});
+
+  final LocalActivity activity;
+  final UnitFormatter fmt;
+
+  @override
+  Widget build(BuildContext context) {
+    final when = DateFormat.yMMMd().add_jm().format(
+      activity.startTime.toLocal(),
+    );
+    return GotiCard(
+      onTap: () => context.push(Routes.activity(activity.id)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(activity.title, style: GotiText.title),
+          const SizedBox(height: GotiSpace.xs),
+          Text(when, style: GotiText.label),
+          const SizedBox(height: GotiSpace.md),
+          StatRow(
+            children: [
+              StatTile(label: 'Distance', measure: fmt.distance(activity.distanceM)),
+              StatTile(
+                label: 'Moving time',
+                measure: Measure(
+                  UnitFormatter.compactDuration(
+                    Duration(milliseconds: activity.movingMs),
+                  ),
+                  '',
+                ),
+              ),
+              StatTile(
+                label: 'Elevation',
+                measure: fmt.elevation(activity.elevationGainM),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Right-hand panel on wide screens. Lists what the dashboard will show as
+/// later phases land, rather than showing invented numbers.
+class _ComingNextPanel extends StatelessWidget {
+  const _ComingNextPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    return const GotiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader('On your dashboard soon'),
+          SizedBox(height: GotiSpace.md),
+          _Upcoming(Icons.emoji_events_outlined, 'Personal records',
+              'Fastest 400 m, 1 km, 5 km and 10 km, longest ride, biggest climb.'),
+          _Upcoming(Icons.flag_outlined, 'Goals',
+              'Weekly, monthly and yearly distance, ride count and elevation.'),
+          _Upcoming(Icons.insights_outlined, 'Trends',
+              '7-day to all-time charts with comparisons to the previous period.'),
+        ],
+      ),
+    );
+  }
+}
+
+class _Upcoming extends StatelessWidget {
+  const _Upcoming(this.icon, this.title, this.body);
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: GotiSpace.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: GotiColors.textSecondary),
+          const SizedBox(width: GotiSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: GotiText.body),
+                Text(body, style: GotiText.label),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

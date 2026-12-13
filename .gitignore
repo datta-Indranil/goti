@@ -1,0 +1,24 @@
+# Flutter/Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+coverage/
+
+# Generated code is reproducible with build_runner; keep it out of review diffs.
+*.g.dart
+*.freezed.dart
+
+# Secrets / local configuration
+env/*.json
+!env/env.example.json
+*.keystore
+*.jks
+key.properties
+supabase/.branches
+supabase/.temp
+.env

@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  database:
+    name: Migrations + RLS tests (PostgreSQL)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # ubuntu-24.04 runners ship PostgreSQL server binaries; the script starts a
+      # throw-away cluster, applies the Supabase shim + migrations and runs the SQL tests.
+      - run: PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1) supabase/tests/local/run_local.sh
+
+  gps-reference:
+    name: GPS reference + fixtures up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/gps_reference/evaluate.py
+      # Fails if someone changed reference.py without regenerating the fixtures.
+      - run: python3 tool/gps_reference/make_fixtures.py && git diff --exit-code test/gps/fixtures
+
+  flutter:
+    name: Analyze + test (Flutter stable)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
