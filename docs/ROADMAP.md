@@ -10,13 +10,14 @@ A phase is "done" only when every acceptance item is checked and recorded in `do
 - [x] GPS and background limits reviewed per platform (GPS_RECORDING.md, PLATFORMS.md)
 - [x] Architecture, ER diagram, navigation map, design system, sync design, capability matrix, folder structure
 
-## Phase 1: Working foundation (code written 2026-12-11, verification partly blocked)
+## Phase 1: Working foundation (code 2026-12-11; compiled and tested 2026-12-13)
 
 Acceptance:
 
-- [ ] `tool/bootstrap.sh` creates the Android/iOS/macOS/Windows folders and applies the platform configuration
-- [ ] `dart run build_runner build` succeeds; `flutter analyze` reports 0 issues; `dart format --set-exit-if-changed` passes
-- [ ] `flutter test`: all unit and widget tests pass
+- [x] `tool/bootstrap.sh` creates the Android/iOS/macOS/Windows folders and applies the platform configuration (run 4; folders now committed)
+- [x] `dart run build_runner build` succeeds; `flutter analyze` reports 0 issues; `dart format --set-exit-if-changed` passes (run 4)
+- [x] `flutter test`: all unit and widget tests pass (run 4: 115/115)
+- [ ] CI platform builds pass: `build-android`, `build-apple`, `build-windows`
 - [x] Supabase migrations apply cleanly on PostgreSQL 16 (spatial migration skipped: no PostGIS); 55 SQL assertions pass (RLS, privacy, constraints, idempotency, rate limits)
 - [ ] Spatial migration applies on a Supabase stack (`supabase db reset`); the SQL tests pass via `run_against.sh`
 - [ ] 📱 App launches on Android, iOS, macOS and Windows; onboarding → sign up → code verification → home works against a local Supabase
@@ -38,7 +39,7 @@ Acceptance:
 - server `finalize_activity_upload`, plus PostGIS route trimming
 - platform permissions
 
-The SQL is tested (63 assertions). The Dart is untested until `flutter test` runs. The 📱 field tests below are still required.
+The SQL is tested (63 assertions). The Dart compiles and its tests pass, including the 9 golden GPS fixtures (run 4). The 📱 field tests below are still required.
 
 geolocator integration, the `lib/gps` pipeline with its full unit-test suite, recording UI (live map, metrics, GPS status), pause/resume, finish/save/discard, background recording (Android foreground service, iOS background mode), crash recovery, the local outbox, activity upload with server finalize (PostGIS trimming).
 

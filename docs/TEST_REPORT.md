@@ -51,6 +51,23 @@
 | Dart symbols (new code) | ✅ All resolve against geolocator 14.2, maplibre 0.4.1, permission_handler 13.1.1, drift, riverpod, go_router and material_ui sources (except generated and `dart:` types) | script |
 | `flutter test` (22 files, 107 tests + 9 golden cases) | ⛔ **Not run.** Network block | — |
 
-## Next run (required to accept Phase 1)
+## Run 4 — 2026-12-13 (first compile: Flutter 3.50.3 / Dart 3.14.3, Linux x64)
 
-`tool/bootstrap.sh` on a machine with Flutter 3.50, then `supabase db reset` + `run_against.sh`, then the 📱 items in ROADMAP.md. Record the results here.
+| Step | Result |
+|---|---|
+| `flutter create` (android, ios, macos, windows) + `configure_platforms.py` | ✅ 20 changes applied; iOS target already 15.0 in the template |
+| `flutter pub get` | ✅ 199 packages resolved. Key versions: material_ui 1.13.0, flutter_riverpod 3.5.0, go_router 18.2.0, supabase_flutter 2.18.5, drift 2.36.0, freezed 4.0.3, geolocator 14.2.0, maplibre 0.4.1. `pubspec.lock` is committed |
+| `build_runner build` | ✅ 160 outputs (Freezed, json_serializable, Drift) |
+| `flutter analyze` (first run) | 6 findings, **0 errors**: 2 warnings (an unnecessary `!`, an unused test import) and 4 infos (an unnecessary import, 3 initializing formals). All fixed |
+| `flutter analyze` (after fixes) | ✅ **No issues found** |
+| `flutter test` | ✅ **115 / 115 pass** in 22 files (unit, repository, widget, sync) |
+| GPS golden fixtures | ✅ **9 / 9** match the Python reference within 1e-9 relative. Point statuses, segments and counts are exact |
+| Android build | ⛔ Not run. Gradle, Maven and the Android SDK hosts are not reachable from this sandbox. CI job `build-android` added |
+| iOS / macOS / Windows builds | ⛔ Not possible on Linux. CI jobs `build-apple` (macos-15) and `build-windows` added |
+| Device tests | ⛔ Not run |
+
+The 115 tests include 9 golden cases and 1 fixture-presence check. Earlier reports estimated "107 + 9 golden" before anything had run; 115 is the measured count.
+
+## Still required to accept Phases 1–2
+
+`supabase db reset` + `run_against.sh` (PostGIS migrations), the CI platform builds, and the 📱 items in ROADMAP.md.
