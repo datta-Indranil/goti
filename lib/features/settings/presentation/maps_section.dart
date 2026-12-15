@@ -45,8 +45,9 @@ class MapsSection extends ConsumerWidget {
             ),
             onTap: () async {
               await offline.clearCache();
-              if (context.mounted)
+              if (context.mounted) {
                 showGotiSnackBar(context, 'Map cache cleared.');
+              }
             },
           ),
       ],
