@@ -18,7 +18,9 @@ import '../../../files/activity_files.dart';
 import '../../../files/file_exporter.dart';
 import '../../../gps/application/recorder_controller.dart';
 import '../../../gps/domain/geo.dart';
+import '../../../routing/application/route_planner.dart';
 import '../../../sync/sync_providers.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../data/presentation/data_screen.dart';
 import '../../record/presentation/route_map.dart';
 import '../../settings/application/settings_providers.dart';
@@ -135,6 +137,7 @@ class _Summary extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Activity'),
         actions: [
+          _SaveAsRouteButton(activity: activity),
           _ExportGpxButton(activity: activity),
           IconButton(
             tooltip: 'Delete activity',
@@ -262,6 +265,35 @@ class _TrackDownload extends ConsumerWidget {
           icon: Icons.cloud_download_outlined,
           message: 'Downloading the route from your account…',
         ),
+      },
+    );
+  }
+}
+
+class _SaveAsRouteButton extends ConsumerWidget {
+  const _SaveAsRouteButton({required this.activity});
+
+  final LocalActivity activity;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasTrack = ref.watch(_hasTrackProvider(activity.id)).value ?? false;
+    if (!hasTrack) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: 'Save as route',
+      icon: const Icon(Icons.add_road),
+      onPressed: () async {
+        final id = await ref
+            .read(routesRepositoryProvider)
+            .saveFromActivity(
+              activity.id,
+              userId: ref.read(currentUserIdProvider),
+            );
+        ref.read(activitySyncServiceProvider).syncPending().ignore();
+        if (context.mounted) {
+          showGotiSnackBar(context, 'Saved as a route.');
+          await context.push(Routes.route(id));
+        }
       },
     );
   }

@@ -81,6 +81,11 @@ class GeolocatorLocationSource implements LocationSource {
   Stream<GpsFix> fixes() =>
       Geolocator.getPositionStream(locationSettings: _settings()).map(_toFix);
 
+  @override
+  Stream<GpsFix> previewFixes() => Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(distanceFilter: 5),
+  ).map(_toFix);
+
   static GpsFix _toFix(Position p) => GpsFix(
     timestampMs: p.timestamp.millisecondsSinceEpoch,
     latitude: p.latitude,

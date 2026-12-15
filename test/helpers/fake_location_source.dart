@@ -24,6 +24,14 @@ class FakeLocationSource implements LocationSource {
     return _controller.stream;
   }
 
+  int previewListens = 0;
+
+  @override
+  Stream<GpsFix> previewFixes() {
+    previewListens++;
+    return _controller.stream;
+  }
+
   @override
   Future<void> openAppSettings() async => settingsOpened++;
 

@@ -155,6 +155,57 @@ class RoutesRepository {
     if (r.userId != null) await _enqueue(id, 'upsert');
   });
 
+  /// A recorded ride's track as a route: accepted positions at least 10 m
+  /// apart (at most [maxPoints]), with the ride's own distance and climb.
+  Future<String> saveFromActivity(
+    String activityId, {
+    required String? userId,
+  }) async {
+    final a = await (_db.select(
+      _db.activities,
+    )..where((t) => t.id.equals(activityId))).getSingle();
+    final rows =
+        await (_db.select(_db.processedPoints)
+              ..where(
+                (t) =>
+                    t.activityId.equals(activityId) &
+                    t.status.equals('accepted'),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
+            .get();
+    final points = <GeoPoint>[];
+    var lastD = double.negativeInfinity;
+    for (final r in rows) {
+      if (r.distanceM - lastD < 10 && r != rows.last) continue;
+      points.add(
+        GeoPoint(
+          r.smoothedLatitude ?? r.latitude,
+          r.smoothedLongitude ?? r.longitude,
+          r.altitude,
+        ),
+      );
+      lastD = r.distanceM;
+    }
+    final thinned = points.length <= maxPoints
+        ? points
+        : [
+            for (var i = 0; i < maxPoints; i++)
+              points[(i * (points.length - 1) / (maxPoints - 1)).round()],
+          ];
+    return save(
+      RouteDraft(
+        name: a.title,
+        points: thinned,
+        distanceM: a.distanceM,
+        ascentM: a.elevationGainM,
+        descentM: a.elevationLossM,
+        source: 'from_activity',
+        routedBy: 'recorded ride',
+      ),
+      userId: userId,
+    );
+  }
+
   Future<void> setOfflineRegion(String id, int? regionId) =>
       (_db.update(_db.savedRoutes)..where((t) => t.id.equals(id))).write(
         SavedRoutesCompanion(offlineRegionId: Value(regionId)),

@@ -9,6 +9,9 @@ abstract final class Routes {
   static const resetPassword = '/auth/reset-password';
   static const home = '/home';
   static const explore = '/explore';
+  static const planRoute = '/explore/plan';
+  static const savedRoutes = '/explore/routes';
+  static String route(String id) => '/route/$id';
   static const record = '/record';
   static const community = '/community';
   static const profile = '/profile';

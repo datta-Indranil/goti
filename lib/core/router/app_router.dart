@@ -9,6 +9,9 @@ import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/data/presentation/data_screen.dart';
+import '../../features/explore/presentation/explore_screen.dart';
+import '../../features/explore/presentation/route_detail_screen.dart';
+import '../../features/explore/presentation/route_planner_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/planned/presentation/planned_feature_screen.dart';
@@ -84,6 +87,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/route/:id',
+        builder: (context, state) =>
+            RouteDetailScreen(routeId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/activity/:id',
         builder: (context, state) =>
             ActivitySummaryScreen(activityId: state.pathParameters['id']!),
@@ -104,21 +112,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.explore,
-                builder: (context, state) => const PlannedFeatureScreen(
-                  title: 'Explore',
-                  phase: 4,
-                  icon: Icons.map_outlined,
-                  summary:
-                      'Maps and route planning need the routing and map '
-                      'provider work scheduled for Phase 4.',
-                  capabilities: [
-                    'Interactive OpenStreetMap map with your location',
-                    'Plan routes by tapping the map, routed on real roads and '
-                        'cycle paths',
-                    'Elevation profile, distance and difficulty estimate',
-                    'Save, import and export routes as GPX',
-                  ],
-                ),
+                builder: (context, state) => const ExploreScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'plan',
+                    builder: (context, state) => const RoutePlannerScreen(),
+                  ),
+                  GoRoute(
+                    path: 'routes',
+                    builder: (context, state) => const SavedRoutesScreen(),
+                  ),
+                ],
               ),
             ],
           ),

@@ -56,6 +56,11 @@ abstract interface class LocationSource {
   /// Keeps running in the background while a recording is active.
   Stream<GpsFix> fixes();
 
+  /// Position for showing "you are here" on a map: foreground only, no
+  /// recording service or notification, and only every few metres. Nothing
+  /// from it is stored.
+  Stream<GpsFix> previewFixes();
+
   Future<void> openAppSettings();
   Future<void> openLocationSettings();
 }
