@@ -156,6 +156,64 @@ class Goals extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Saved routes (schema v4). Mirrors `public.routes`; the geometry is fixed
+/// once saved (re-planning saves a new route), so sync never has to reconcile
+/// point lists.
+@DataClassName('LocalRoute')
+class SavedRoutes extends Table {
+  @override
+  String get tableName => 'routes';
+
+  TextColumn get id => text()();
+
+  /// Null for routes saved in guest mode.
+  TextColumn get userId => text().nullable()();
+  TextColumn get name => text()();
+  TextColumn get description => text().nullable()();
+
+  /// planned | imported | from_activity
+  TextColumn get source => text().withDefault(const Constant('planned'))();
+  RealColumn get distanceM => real()();
+
+  /// Null when unknown (straight segments or a file without elevation).
+  RealColumn get elevationGainM => real().nullable()();
+  RealColumn get elevationLossM => real().nullable()();
+
+  /// easy | moderate | hard | expert (null when climbing is unknown).
+  TextColumn get difficulty => text().nullable()();
+  TextColumn get visibility => text().withDefault(const Constant('private'))();
+
+  /// Who computed the line: "openrouteservice", "Valhalla",
+  /// "straight line", a GPX file… Shown with the route; not synced.
+  TextColumn get routedBy => text().nullable()();
+  DateTimeColumn get clientUpdatedAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  /// local_only | pending | synced | failed | deleted_elsewhere
+  TextColumn get syncState =>
+      text().withDefault(const Constant('local_only'))();
+
+  /// MapLibre offline region holding this route's map, if downloaded.
+  IntColumn get offlineRegionId => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('RoutePointRow')
+class RoutePoints extends Table {
+  TextColumn get routeId =>
+      text().references(SavedRoutes, #id, onDelete: KeyAction.cascade)();
+  IntColumn get seq => integer()();
+  RealColumn get latitude => real()();
+  RealColumn get longitude => real()();
+  RealColumn get elevation => real().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {routeId, seq};
+}
+
 /// Small key/value store for sync cursors and one-time prompts (schema v3).
 @DataClassName('KeyValueRow')
 class KeyValues extends Table {
@@ -231,11 +289,11 @@ class ProcessedPoints extends Table {
 class SyncQueue extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  /// activity | goal
+  /// activity | goal | route
   TextColumn get entityType => text()();
   TextColumn get entityId => text()();
 
-  /// activity: upload | update | delete; goal: upsert | delete
+  /// activity: upload | update | delete; goal, route: upsert | delete
   TextColumn get operation => text()();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   DateTimeColumn get nextAttemptAt => dateTime()();
@@ -263,6 +321,8 @@ class SyncQueue extends Table {
     BestEfforts,
     Goals,
     KeyValues,
+    SavedRoutes,
+    RoutePoints,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -273,7 +333,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'goti'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -303,6 +363,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(bestEfforts);
         await m.createTable(goals);
         await m.createTable(keyValues);
+      }
+      if (from < 4) {
+        await m.createTable(savedRoutes);
+        await m.createTable(routePoints);
       }
     },
     beforeOpen: (details) async {

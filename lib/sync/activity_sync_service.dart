@@ -139,6 +139,7 @@ class ActivitySyncService {
     SyncJobRow job,
   ) async {
     if (job.entityType == 'goal') return _runGoalJob(remote, userId, job);
+    if (job.entityType == 'route') return _runRouteJob(remote, userId, job);
     final activity = await (_db.select(
       _db.activities,
     )..where((t) => t.id.equals(job.entityId))).getSingleOrNull();
@@ -276,6 +277,68 @@ class ActivitySyncService {
     );
     return 'update';
   }
+
+  Future<String?> _runRouteJob(
+    SyncRemote remote,
+    String userId,
+    SyncJobRow job,
+  ) async {
+    final route = await (_db.select(
+      _db.savedRoutes,
+    )..where((t) => t.id.equals(job.entityId))).getSingleOrNull();
+    if (job.operation == 'delete') {
+      if (route != null && route.userId != userId) return null;
+      await remote.deleteRoute(job.entityId, _clock().toUtc());
+      // The server confirmed: the local tombstone can go.
+      await (_db.delete(
+        _db.savedRoutes,
+      )..where((t) => t.id.equals(job.entityId))).go();
+      return 'delete';
+    }
+    if (route == null || route.deletedAt != null) return 'update';
+    if (route.userId != userId) return null;
+    await remote.upsertRoute(routeRow(route));
+    final points =
+        await (_db.select(_db.routePoints)
+              ..where((t) => t.routeId.equals(route.id))
+              ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
+            .get();
+    for (var i = 0; i < points.length; i += pointChunk) {
+      await remote.upsertRoutePoints([
+        for (final p in points.skip(i).take(pointChunk))
+          {
+            'route_id': p.routeId,
+            'user_id': userId,
+            'seq': p.seq,
+            'latitude': p.latitude,
+            'longitude': p.longitude,
+            'elevation': p.elevation,
+          },
+      ]);
+    }
+    // Last: the point count tells other devices the route is complete.
+    await remote.upsertRoute({
+      ...routeRow(route),
+      'point_count': points.length,
+    });
+    await (_db.update(_db.savedRoutes)..where((t) => t.id.equals(route.id)))
+        .write(const SavedRoutesCompanion(syncState: Value('synced')));
+    return 'update';
+  }
+
+  static Map<String, Object?> routeRow(LocalRoute r) => {
+    'id': r.id,
+    'user_id': r.userId,
+    'name': r.name,
+    'description': r.description,
+    'source': r.source,
+    'distance_m': r.distanceM,
+    'elevation_gain_m': r.elevationGainM,
+    'elevation_loss_m': r.elevationLossM,
+    'difficulty': r.difficulty,
+    'visibility': r.visibility,
+    'client_updated_at': r.clientUpdatedAt.toUtc().toIso8601String(),
+  };
 
   static Map<String, Object?> goalRow(LocalGoal g) => {
     'id': g.id,

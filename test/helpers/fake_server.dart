@@ -9,6 +9,8 @@ class FakeServer implements SyncRemote {
   final pointsById = <String, Map<int, Map<String, dynamic>>>{};
   final stats = <String, Map<String, dynamic>>{};
   final goals = <String, Map<String, dynamic>>{};
+  final routes = <String, Map<String, dynamic>>{};
+  final routePointsById = <String, Map<int, Map<String, dynamic>>>{};
   var _tick = 0;
 
   /// When set, every call throws it (simulates being offline).
@@ -143,6 +145,71 @@ class FakeServer implements SyncRemote {
     g['deleted_at'] ??= _stamp();
     g['client_updated_at'] = clientUpdatedAt.toIso8601String();
     g['updated_at'] = _stamp();
+  }
+
+  @override
+  Future<void> upsertRoute(Map<String, Object?> row) async {
+    _check();
+    final id = row['id']! as String;
+    final old = routes[id];
+    if (old != null &&
+        _t(row['client_updated_at']).isBefore(_t(old['client_updated_at']))) {
+      return;
+    }
+    routes[id] = {
+      ...?old,
+      ...row,
+      'deleted_at': old?['deleted_at'],
+      'updated_at': _stamp(),
+    };
+  }
+
+  @override
+  Future<void> upsertRoutePoints(List<Map<String, Object?>> rows) async {
+    _check();
+    for (final r in rows) {
+      final byseq = routePointsById.putIfAbsent(
+        r['route_id']! as String,
+        () => {},
+      );
+      byseq.putIfAbsent(r['seq']! as int, () => Map<String, dynamic>.of(r));
+    }
+  }
+
+  @override
+  Future<void> deleteRoute(String routeId, DateTime clientUpdatedAt) async {
+    _check();
+    final r = routes[routeId];
+    if (r == null) return;
+    r['deleted_at'] ??= _stamp();
+    r['client_updated_at'] = clientUpdatedAt.toIso8601String();
+    r['updated_at'] = _stamp();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> routeChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  }) async {
+    _check();
+    return _changes(
+      routes.values.where((r) => r['user_id'] == userId),
+      after,
+      limit,
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> routePoints(
+    String routeId, {
+    int afterSeq = -1,
+    int limit = 1000,
+  }) async {
+    _check();
+    final all = (routePointsById[routeId]?.values.toList() ?? [])
+      ..sort((a, b) => (a['seq'] as int).compareTo(b['seq'] as int));
+    return all.where((p) => (p['seq'] as int) > afterSeq).take(limit).toList();
   }
 
   List<Map<String, dynamic>> _changes(

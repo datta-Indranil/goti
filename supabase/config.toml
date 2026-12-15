@@ -47,3 +47,8 @@ file_size_limit = "5MiB"
 # (asymmetric) JWT signing keys, so the gateway check is not relied on.
 [functions.delete-account]
 verify_jwt = false
+
+# Road routing (supabase/functions/route). The caller is identified by the quota RPC,
+# which runs with their own token. Secret: ORS_API_KEY (supabase secrets set …).
+[functions.route]
+verify_jwt = false

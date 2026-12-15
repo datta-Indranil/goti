@@ -64,5 +64,43 @@ void main() {
         isNotEmpty,
       );
     });
+
+    test('routing provider names and Valhalla URL checks', () {
+      expect(
+        RoutingProviderKind.parse('openrouteservice'),
+        RoutingProviderKind.goti,
+      );
+      expect(RoutingProviderKind.parse(''), RoutingProviderKind.goti);
+      expect(
+        RoutingProviderKind.parse('Valhalla'),
+        RoutingProviderKind.valhalla,
+      );
+      expect(RoutingProviderKind.parse('off'), RoutingProviderKind.none);
+
+      AppConfig valhalla(String base) => AppConfig(
+        supabaseUrl: '',
+        supabasePublishableKey: '',
+        tileStyleUrl: '',
+        routingProvider: RoutingProviderKind.valhalla,
+        routingBaseUrl: base,
+      );
+      expect(valhalla('').validate(isReleaseBuild: false), isNotEmpty);
+      expect(
+        valhalla('http://route.example.org').validate(isReleaseBuild: false),
+        isNotEmpty,
+      );
+      expect(
+        valhalla('http://localhost:8002').validate(isReleaseBuild: false),
+        isEmpty,
+      );
+      expect(
+        valhalla('http://localhost:8002').validate(isReleaseBuild: true),
+        isNotEmpty,
+      );
+      expect(
+        valhalla('https://route.example.org').validate(isReleaseBuild: true),
+        isEmpty,
+      );
+    });
   });
 }

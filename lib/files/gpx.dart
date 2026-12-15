@@ -290,3 +290,149 @@ String? _text(XmlElement? e) {
   final t = e?.innerText.trim();
   return t == null || t.isEmpty ? null : t;
 }
+
+/// A planned route read from GPX: a `<rte>` or, failing that, the first
+/// `<trk>` (all segments joined). Times are not needed.
+class GpxRoute {
+  const GpxRoute({
+    required this.name,
+    required this.points,
+    required this.skippedPoints,
+    this.description,
+  });
+
+  final String? name;
+  final String? description;
+  final List<GpxPoint> points;
+  final int skippedPoints;
+
+  bool get hasElevation => points.where((p) => p.elevation != null).length >= 2;
+}
+
+const maxRoutePoints = 50000;
+
+GpxRoute parseGpxRoute(String text) {
+  if (text.length > maxGpxBytes) {
+    throw const GpxImportException('This file is larger than 25 MB.');
+  }
+  final XmlDocument doc;
+  try {
+    doc = XmlDocument.parse(text);
+  } on XmlException {
+    throw const GpxImportException("This file isn't valid GPX (XML error).");
+  }
+  final root = doc.rootElement;
+  if (root.localName != 'gpx') {
+    throw const GpxImportException("This file isn't a GPX file.");
+  }
+  XmlElement? child(XmlElement e, String name) {
+    for (final c in e.childElements) {
+      if (c.localName == name) return c;
+    }
+    return null;
+  }
+
+  Iterable<XmlElement> children(XmlElement e, String name) =>
+      e.childElements.where((c) => c.localName == name);
+
+  final rte = child(root, 'rte');
+  final trk = child(root, 'trk');
+  final container = rte ?? trk;
+  if (container == null) {
+    throw const GpxImportException('This file has no route or track.');
+  }
+  final raw = rte != null
+      ? children(rte, 'rtept')
+      : children(trk!, 'trkseg').expand((s) => children(s, 'trkpt'));
+
+  var skipped = 0;
+  final points = <GpxPoint>[];
+  for (final pt in raw) {
+    final lat = double.tryParse(pt.getAttribute('lat') ?? '');
+    final lon = double.tryParse(pt.getAttribute('lon') ?? '');
+    if (lat == null ||
+        lon == null ||
+        !lat.isFinite ||
+        !lon.isFinite ||
+        lat.abs() > 90 ||
+        lon.abs() > 180 ||
+        (lat == 0 && lon == 0)) {
+      skipped++;
+      continue;
+    }
+    final ele = double.tryParse(child(pt, 'ele')?.innerText.trim() ?? '');
+    points.add(
+      GpxPoint(
+        latitude: lat,
+        longitude: lon,
+        elevation: ele != null && ele.isFinite && ele.abs() < 12000
+            ? ele
+            : null,
+      ),
+    );
+    if (points.length > maxRoutePoints) {
+      throw const GpxImportException('This route has more than 50,000 points.');
+    }
+  }
+  if (points.length < 2) {
+    throw const GpxImportException('This route has fewer than two points.');
+  }
+  return GpxRoute(
+    name:
+        _text(child(container, 'name')) ??
+        _text(child(child(root, 'metadata') ?? root, 'name')),
+    description: _text(child(container, 'desc')),
+    points: points,
+    skippedPoints: skipped,
+  );
+}
+
+/// A route as GPX 1.1: one untimed track, which route planners and bike
+/// computers import as a course.
+String writeGpxRoute({
+  required String name,
+  required List<GpxPoint> points,
+  String? description,
+}) {
+  final b = XmlBuilder()..processing('xml', 'version="1.0" encoding="UTF-8"');
+  b.element(
+    'gpx',
+    attributes: {
+      'version': '1.1',
+      'creator': 'GOTI',
+      'xmlns': 'http://www.topografix.com/GPX/1/1',
+    },
+    nest: () {
+      b.element('metadata', nest: () => b.element('name', nest: name));
+      b.element(
+        'trk',
+        nest: () {
+          b.element('name', nest: name);
+          if (description != null && description.trim().isNotEmpty) {
+            b.element('desc', nest: description);
+          }
+          b.element(
+            'trkseg',
+            nest: () {
+              for (final p in points) {
+                b.element(
+                  'trkpt',
+                  attributes: {
+                    'lat': p.latitude.toStringAsFixed(7),
+                    'lon': p.longitude.toStringAsFixed(7),
+                  },
+                  nest: () {
+                    if (p.elevation != null) {
+                      b.element('ele', nest: p.elevation!.toStringAsFixed(1));
+                    }
+                  },
+                );
+              }
+            },
+          );
+        },
+      );
+    },
+  );
+  return b.buildDocument().toXmlString(pretty: true, indent: '  ');
+}

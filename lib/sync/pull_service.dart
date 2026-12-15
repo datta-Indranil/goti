@@ -12,11 +12,12 @@ class PullReport {
   int removed = 0;
   int conflicts = 0;
   int goals = 0;
+  int routes = 0;
 
   @override
   String toString() =>
       'PullReport(added: $added, updated: $updated, removed: $removed, '
-      'conflicts: $conflicts, goals: $goals)';
+      'conflicts: $conflicts, goals: $goals, routes: $routes)';
 }
 
 /// Brings changes made on the user's other devices to this one
@@ -46,6 +47,7 @@ class PullService {
 
   static String activityCursorKey(String userId) => 'pull.activities.$userId';
   static String goalCursorKey(String userId) => 'pull.goals.$userId';
+  static String routeCursorKey(String userId) => 'pull.routes.$userId';
 
   /// Pulls activities, then goals. Concurrent calls share one run.
   Future<PullReport> pull() => _running ??= _run().whenComplete(() {
@@ -59,7 +61,13 @@ class PullService {
     if (remote == null || userId == null) return report;
     await _pullActivities(remote, userId, report);
     await _pullGoals(remote, userId, report);
-    if (report.added + report.updated + report.removed + report.goals > 0) {
+    await _pullRoutes(remote, userId, report);
+    if (report.added +
+            report.updated +
+            report.removed +
+            report.goals +
+            report.routes >
+        0) {
       _log.info('$report');
     }
     return report;
@@ -319,6 +327,128 @@ class PullService {
                 ),
               );
           report.goals++;
+        }
+        cursor = SyncCursor(
+          rows.last['updated_at'] as String,
+          rows.last['id'] as String,
+        );
+        await _saveCursor(key, cursor!);
+      });
+      if (rows.length < pageSize) break;
+    }
+  }
+
+  Future<void> _pullRoutes(
+    SyncRemote remote,
+    String userId,
+    PullReport report,
+  ) async {
+    final key = routeCursorKey(userId);
+    var cursor = await _cursor(key);
+    while (true) {
+      final rows = await remote.routeChanges(
+        userId: userId,
+        after: cursor,
+        limit: pageSize,
+      );
+      if (rows.isEmpty) break;
+      final ids = [for (final r in rows) r['id'] as String];
+      final queued = await _queued('route', ids);
+      final existing = {
+        for (final r in await (_db.select(
+          _db.savedRoutes,
+        )..where((t) => t.id.isIn(ids))).get())
+          r.id: r,
+      };
+      // Points of new routes are fetched before the transaction (routes are
+      // small, and a route without its line is useless).
+      final newPoints = <String, List<Map<String, dynamic>>>{};
+      for (final r in rows) {
+        final id = r['id'] as String;
+        if (r['deleted_at'] == null &&
+            r['point_count'] != null &&
+            !existing.containsKey(id)) {
+          final pts = <Map<String, dynamic>>[];
+          var after = -1;
+          while (true) {
+            final page = await remote.routePoints(id, afterSeq: after);
+            pts.addAll(page);
+            if (page.length < 1000) break;
+            after = _i(page.last['seq']);
+          }
+          newPoints[id] = pts;
+        }
+      }
+      await _db.transaction(() async {
+        for (final r in rows) {
+          final id = r['id'] as String;
+          if (queued.contains(id)) continue;
+          final local = existing[id];
+          if (r['deleted_at'] != null) {
+            if (local != null) {
+              await (_db.delete(
+                _db.savedRoutes,
+              )..where((t) => t.id.equals(id))).go();
+              report.routes++;
+            }
+            continue;
+          }
+          final remoteTime = _ts(r['client_updated_at']);
+          if (local != null) {
+            if (remoteTime.isAfter(local.clientUpdatedAt)) {
+              await (_db.update(
+                _db.savedRoutes,
+              )..where((t) => t.id.equals(id))).write(
+                SavedRoutesCompanion(
+                  name: Value(r['name'] as String),
+                  description: Value(r['description'] as String?),
+                  visibility: Value(r['visibility'] as String),
+                  clientUpdatedAt: Value(remoteTime),
+                ),
+              );
+              report.routes++;
+            }
+            continue;
+          }
+          final pts = newPoints[id] ?? const [];
+          // Still uploading elsewhere: its final write moves it past this
+          // cursor again, so it is picked up then.
+          if (pts.length < 2 || pts.length != _i(r['point_count'])) continue;
+          await _db
+              .into(_db.savedRoutes)
+              .insert(
+                SavedRoutesCompanion.insert(
+                  id: id,
+                  userId: Value(r['user_id'] as String),
+                  name: r['name'] as String,
+                  description: Value(r['description'] as String?),
+                  source: Value(r['source'] as String),
+                  distanceM: _d(r['distance_m']),
+                  elevationGainM: Value(
+                    (r['elevation_gain_m'] as num?)?.toDouble(),
+                  ),
+                  elevationLossM: Value(
+                    (r['elevation_loss_m'] as num?)?.toDouble(),
+                  ),
+                  difficulty: Value(r['difficulty'] as String?),
+                  visibility: Value(r['visibility'] as String),
+                  clientUpdatedAt: remoteTime,
+                  syncState: const Value('synced'),
+                ),
+              );
+          await _db.batch((b) {
+            b.insertAll(_db.routePoints, [
+              for (final p in pts)
+                RoutePointsCompanion.insert(
+                  routeId: id,
+                  seq: _i(p['seq']),
+                  latitude: _d(p['latitude']),
+                  longitude: _d(p['longitude']),
+                  elevation: Value((p['elevation'] as num?)?.toDouble()),
+                ),
+            ]);
+          });
+          report.routes++;
         }
         cursor = SyncCursor(
           rows.last['updated_at'] as String,

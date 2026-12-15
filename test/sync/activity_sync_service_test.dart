@@ -84,6 +84,32 @@ class FakeRemote implements SyncRemote {
   }) async => const [];
 
   @override
+  Future<void> upsertRoute(Map<String, Object?> row) async =>
+      calls.add('route');
+
+  @override
+  Future<void> upsertRoutePoints(List<Map<String, Object?>> rows) async =>
+      calls.add('route-points');
+
+  @override
+  Future<void> deleteRoute(String routeId, DateTime clientUpdatedAt) async =>
+      calls.add('route-delete');
+
+  @override
+  Future<List<Map<String, dynamic>>> routeChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  }) async => const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> routePoints(
+    String routeId, {
+    int afterSeq = -1,
+    int limit = 1000,
+  }) async => const [];
+
+  @override
   Future<List<Map<String, dynamic>>> goalChanges({
     required String userId,
     SyncCursor? after,

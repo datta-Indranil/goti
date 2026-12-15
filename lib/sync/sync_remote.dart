@@ -55,7 +55,30 @@ abstract interface class SyncRemote {
   /// Soft delete (tombstone). Idempotent.
   Future<void> deleteGoal(String goalId, DateTime clientUpdatedAt);
 
+  // --- push: routes ----------------------------------------------------------
+
+  Future<void> upsertRoute(Map<String, Object?> row);
+
+  /// Points are immutable once saved; existing rows are ignored.
+  Future<void> upsertRoutePoints(List<Map<String, Object?>> rows);
+
+  /// Soft delete (tombstone). Idempotent.
+  Future<void> deleteRoute(String routeId, DateTime clientUpdatedAt);
+
   // --- pull ------------------------------------------------------------------
+
+  Future<List<Map<String, dynamic>>> routeChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  });
+
+  /// Points of one route with `seq > afterSeq`, in order.
+  Future<List<Map<String, dynamic>>> routePoints(
+    String routeId, {
+    int afterSeq = -1,
+    int limit = 1000,
+  });
 
   /// The user's complete or deleted activities changed after [after], oldest
   /// change first. Never includes uploads still in progress elsewhere.
@@ -90,6 +113,11 @@ class SupabaseSyncRemote implements SyncRemote {
       'id,user_id,title,description,activity_type,source,start_time,end_time,'
       'elapsed_time_s,moving_time_s,distance_m,average_speed_mps,max_speed_mps,'
       'elevation_gain_m,visibility,upload_state,point_count,client_updated_at,'
+      'updated_at,deleted_at';
+
+  static const routeColumns =
+      'id,user_id,name,description,source,distance_m,elevation_gain_m,'
+      'elevation_loss_m,difficulty,visibility,point_count,client_updated_at,'
       'updated_at,deleted_at';
 
   static const goalColumns =
@@ -142,6 +170,48 @@ class SupabaseSyncRemote implements SyncRemote {
         'client_updated_at': clientUpdatedAt.toUtc().toIso8601String(),
       })
       .eq('id', goalId);
+
+  @override
+  Future<void> upsertRoute(Map<String, Object?> row) =>
+      _client.from('routes').upsert(row, onConflict: 'id');
+
+  @override
+  Future<void> upsertRoutePoints(List<Map<String, Object?>> rows) => _client
+      .from('route_points')
+      .upsert(rows, onConflict: 'route_id,seq', ignoreDuplicates: true);
+
+  @override
+  Future<void> deleteRoute(String routeId, DateTime clientUpdatedAt) => _client
+      .from('routes')
+      .update({
+        'deleted_at': DateTime.now().toUtc().toIso8601String(),
+        'client_updated_at': clientUpdatedAt.toUtc().toIso8601String(),
+      })
+      .eq('id', routeId);
+
+  @override
+  Future<List<Map<String, dynamic>>> routeChanges({
+    required String userId,
+    SyncCursor? after,
+    int limit = 200,
+  }) {
+    var q = _client.from('routes').select(routeColumns).eq('user_id', userId);
+    if (after != null) q = q.or(afterFilter(after));
+    return q.order('updated_at').order('id').limit(limit);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> routePoints(
+    String routeId, {
+    int afterSeq = -1,
+    int limit = 1000,
+  }) => _client
+      .from('route_points')
+      .select('seq,latitude,longitude,elevation')
+      .eq('route_id', routeId)
+      .gt('seq', afterSeq)
+      .order('seq')
+      .limit(limit);
 
   @override
   Future<List<Map<String, dynamic>>> activityChanges({
