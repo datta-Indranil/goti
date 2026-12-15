@@ -16,6 +16,8 @@
 | Account deletion | Edge Function `delete-account`: verifies the caller's token with Supabase Auth, requires an explicit `DELETE` confirmation, removes the user's storage objects, then `auth.admin.deleteUser` (every table cascades from `auth.users`). The server-side key comes from the function environment (`SUPABASE_SECRET_KEYS`, falling back to the legacy service-role key) and never reaches the app. The device's copy is touched only after the server confirms, and the user chooses to keep rides as device-only or erase them. Tested: 7 Deno tests + client widget tests | 3 ✅ |
 | User data export | Zip with activities (CSV + JSON), a GPX per ride, goals, settings and profile; also CSV or JSON alone, and GPX per ride. Works offline from local data. CSV cells that a spreadsheet would run as formulas are neutralised | 3 ✅ |
 | Shared device | Each account sees only its own rides plus device-only rides; signing out never deletes rides | 3 ✅ |
+| Routing key | The openrouteservice key lives only in the `route` Edge Function's secrets. The function identifies the caller through a per-user quota RPC that runs with the caller's own token, so it needs no server-side database key. Invalid requests are refused before any quota or key is used (tested) | 4 ✅ |
+| Location on maps | "Show my position" asks after a tap and an explanation, uses a foreground-only stream (no recording service), and nothing from it is stored or sent (tested: no location use before the user asks) | 4 ✅ |
 | Logging hygiene | No coordinates, tokens or emails in logs. `logging` records are level-filtered in release | 1 |
 
 ## Threat notes

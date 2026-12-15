@@ -26,10 +26,20 @@ Updated 2026-12-13. Each entry says whether it is **temporary** (will be fixed i
    - Goal progress and analytics compute "now" when the screen builds; a screen left open across midnight updates on the next data change or revisit.
    - Achievements are computed on the device and not stored on the server yet (no achievement notifications until Phase 5).
 
+10. **Routing has not met a live engine.** Both clients are tested against responses shaped from the official API documentation (openrouteservice GeoJSON directions; Valhalla `/route`), and the Edge Function against a fake openrouteservice. Untested live: the exact casing Valhalla expects for `bicycle_type` (the docs show lowercase), real openrouteservice error bodies, and timing.
+
+11. **Phase 4 details.**
+    - Planning along roads with the default engine needs an account (the server holds the key and the per-user quota). Guests can plan with straight lines, or a build can use a self-hosted Valhalla.
+    - Waypoints can be added, undone and reversed, but not dragged.
+    - There is no turn-by-turn navigation or "follow this route" while recording.
+    - Route sharing with others (visibility other than private, shared geometry) arrives with Phase 5.
+    - Whole-route offline downloads are off with the default tile provider (MAPS_ROUTING_AND_COSTS §1a). Which platforms MapLibre's offline manager supports is decided at runtime; the screen says when it isn't available.
+    - The difficulty rating is a heuristic from distance and climbing, not a measured grade.
+
 ## Feature gaps (temporary, by phase)
 
 - Photos on activities: moved to **Phase 5**, where they are shown to others (storage bucket with visibility tied to the activity).
-- Maps and routing: **Phase 4**. Social features: **Phase 5**.
+- Social features: **Phase 5**.
 - Bengali UI strings: the app is English-only for now. Bengali system strings (Material localizations) are supported, and app strings will move to ARB files before release.
 - The local SQLite database is not encrypted (it relies on the OS sandbox and device encryption). SQLCipher was evaluated in Phase 3 and deferred; reasons in SECURITY_PRIVACY.md.
 - Profile pictures are uploaded as picked (resized to ≤ 512 px by the picker). There is no in-app crop yet.

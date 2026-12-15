@@ -106,7 +106,9 @@ Sidebar entries are Dashboard · Explore · Record¹ · Community · Profile, fo
 
 ### Phase 1 honesty rule
 
-Destinations whose features belong to later phases render a clearly labelled "Not built yet — arrives in Phase N" panel. It has no buttons that pretend to work. As of Phase 3 only **Explore** (Phase 4) and **Community** (Phase 5) use it; every other screen in the map above works.
+Destinations whose features belong to later phases render a clearly labelled "Not built yet — arrives in Phase N" panel. It has no buttons that pretend to work. As of Phase 4 only **Community** (Phase 5) uses it; every other screen works.
+
+Phase 4 screens: `/explore` (map, your position, plan, saved routes; side panel on desktop), `/explore/plan` (tap-to-plan; panel below the map on phones, beside it on desktop), `/explore/routes`, `/route/:id` (top level, like `/activity/:id`). Straight segments are dashed so they can't pass for roads; start markers are green, end markers orange.
 
 Phase 3 design notes:
 

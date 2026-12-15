@@ -97,6 +97,31 @@ The 115 tests include 9 golden cases and 1 fixture-presence check. Earlier repor
 - **Live sync status didn't update** (found in self-review). Two streams combined database watches with `asyncExpand`, which waits for the inner stream to finish, and a watch never does. So "Keep on this device" wouldn't hide the guest banner, and the sync overview froze after its first value. Replaced with `combineLatest2` / `switchMap` (`lib/core/streams.dart`). New tests keep listening and expect later updates; restoring `asyncExpand` makes them fail.
 - **A failed track download was cached for the session** with no way to retry. It is now disposed with the screen and has a "Try again" button (widget-tested end to end against the fake server).
 
+## Run 6 — 2026-12-16 (Phase 4, Flutter 3.50.3, Linux x64)
+
+| Suite | Result | How |
+|---|---|---|
+| `flutter analyze` / `dart format` | ✅ No issues / clean | |
+| `flutter test` | ✅ **240 pass**, 19 skipped (screenshot renders) | 40 test files |
+| Calendar maths in other time zones | ✅ 43 / 43 under New York and Dhaka | |
+| Local database upgrade | ✅ v3 → v4 and v2 → v4 equal the v4 snapshot | `migration_test.dart` |
+| Routing maths | ✅ Polyline decoding matches Google's documented example; precision-6 round trip; climb hysteresis; difficulty bands; joining legs | `routing_domain_test.dart` |
+| Valhalla client | ✅ Request uses the documented bicycle costing; parses shape (polyline6), length, time and per-leg elevation at the returned interval; maps error codes 171/442/443 to "no route", 429, 5xx and network failures | `MockClient`, responses shaped from the Valhalla API reference |
+| GOTI routing client | ✅ `[lon, lat]` waypoints, profile and options; parses the normalised response; computes climb when the engine sends none; refuses without a server or account | |
+| Route planner | ✅ 9 tests: one request per new gap; out-of-order answers for removed gaps ignored; cache reused on undo/redo; failures shown, never silently straight; retry; "use a straight line there"; options re-route only routed gaps; reverse and close loop; save; 25-point cap; no-engine mode | scripted engine with manual completion |
+| Routes sync | ✅ Saved on one device appears on the other with all points (2,500, paged); a pull in the middle of an upload waits for the whole route; rename and delete travel; tombstone removed only after the server confirms; device-only routes delete at once | fake server |
+| Explore screens | ✅ 5 widget tests: plan by tapping → save → route page → save offline map; a failed gap is reported and drawn dashed only on request; location asked only after a tap and an explanation (no location use before); GPX route import → export → delete; offline section explains when downloads aren't allowed and shows no button | stand-in map |
+| Offline tile estimate | ✅ Slippy-map tile formula; one tile per zoom for a point; proportional growth; a long zig-zag exceeds the 3,000-tile cap | |
+| SQL | ✅ **84 / 84** assertions in 5 files. New `routes.test.sql` (9): private routes and their points hidden from others; nobody can add points to another user's route; route tombstones stay deleted; routing quota counts, refuses the 21st request in a minute with `P0429`, is per user, hidden from clients, and refuses anonymous callers | |
+| Edge Functions | ✅ **13 / 13** Deno tests. New `route` (6): routes and normalises an openrouteservice GeoJSON response; no token, invalid quota or exhausted quota never reach openrouteservice; invalid requests are refused before spending quota; openrouteservice 404/429/5xx/offline/empty mapped; `deno check` passes | |
+| Platform builds / devices | ⛔ Not run (the Android build hosts are still blocked here) | |
+
+### Found and fixed in this run
+
+- **Name dialogs disposed their text field while closing** (Save route, Rename route): an assertion on a device in debug builds. Now a dialog widget owns its controller; Save is disabled until a name is typed.
+- **A route pulled mid-upload would have been skipped for good**, because its cursor moved past it. Routes now carry `point_count`, written last (which also moves `updated_at`); other devices take a route only when all its points are there. Tested.
+- **Climb of straight-line routes would have been stored as 0** ("flat") because the server column was NOT NULL. It is now nullable, and the app shows "—" and no difficulty rating.
+
 ## Still required to accept Phases 1–2
 
 `supabase db reset` + `run_against.sh` (PostGIS migrations), the CI platform builds, and the 📱 items in ROADMAP.md.

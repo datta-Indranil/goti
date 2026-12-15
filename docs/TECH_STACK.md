@@ -43,6 +43,7 @@ Verified on 2026-12-11 against the pub.dev package API and Flutter release notes
 | xml | ^7.2.0 | 2026-12-04 | MIT | GPX writing and parsing (Phase 3). No external entity resolution |
 | archive | ^4.7.1 | 2026-11-13 | MIT | Zip for the full data export (Phase 3) |
 | path | ^1.9.1 | 2024-10-17 | BSD-3 | File names for exports (Phase 3) |
+| http | ^1.6.0 (1.7.0 resolved) | — | BSD-3 | Valhalla routing client (Phase 4). Already used by supabase; Dio turned out unnecessary because the GOTI engine goes through `functions.invoke` |
 
 ## Dev dependencies
 
@@ -65,7 +66,6 @@ Rule 12 says no dependencies before they are needed. These are planned:
 
 | Package | Version seen | Phase | Purpose |
 |---|---|---|---|
-| dio | 5.11.1 (2026-09-04) | 4 | Routing-engine and elevation HTTP clients with cancellation and retries. Supabase calls go through supabase_flutter's own client, so Dio is not needed before Phase 4 |
 | connectivity_plus | — | 2 | Sync trigger hints only. Reachability is decided by real requests |
 
 ## Options considered and rejected

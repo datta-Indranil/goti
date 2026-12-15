@@ -160,6 +160,15 @@ Which local rows the person in front of the app may see: their own plus rides sa
 
 `public.finalize_activity_upload(activity_id, expected_points)` is SECURITY INVOKER, so RLS applies. It counts the caller's uploaded points, refuses with `P0409` if any are missing, marks the activity `complete`, then calls `private.build_shared_geometry()`. On plain PostgreSQL that is a no-op stub. With PostGIS it builds the line from accepted points, trims the start and end, cuts out privacy zones and simplifies. Tested in `upload.test.sql`, except for the PostGIS part.
 
+Schema version 4 (Phase 4): `routes` (Drift class `SavedRoutes`, table name `routes`) and `route_points` mirror the server tables. A route's line is fixed once saved; re-planning saves a new route, so sync never reconciles point lists. Local-only columns: `routed_by` (who computed the line) and `offline_region_id` (MapLibre region holding its map).
+
+## 7a-bis. Routes and routing (Phase 4, server)
+
+- `routes.point_count`: written as the last step of an upload, which also moves `updated_at`. Other devices take a route only when all its points are there, so a pull in the middle of an upload can't leave half a route.
+- `routes.elevation_gain_m` / `elevation_loss_m` are nullable: unknown climb (straight lines, files without elevation) isn't stored as 0.
+- Route tombstones stay deleted (same trigger as activities and goals).
+- `private.routing_requests` + `public.take_routing_quota()`: 20 routing requests a minute and 300 a day per user, `P0429` beyond that. Rows older than two days are removed as the user makes new requests. Clients can't read the table.
+
 ## 7b. Deletes are tombstones (Phase 3)
 
 `public.delete_activity(id)` (SECURITY INVOKER, idempotent) sets `deleted_at`, and removes the points, statistics and photo rows straight away, so a tombstone costs almost no storage. With PostGIS, a trigger also clears the shared route. A trigger keeps tombstones deleted, so a late edit from another device can't bring a ride back. Goals got a `deleted_at` column with the same protection.

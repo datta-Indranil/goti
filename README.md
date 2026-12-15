@@ -4,7 +4,7 @@
 
 GOTI is a cycling app that is free first, private first and works offline first. It runs on Android, iOS, Windows and macOS from one Flutter codebase, backed by Supabase (PostgreSQL + PostGIS).
 
-> **Status:** Phases 1–3 are built and pass their automated tests: GPS recording with crash recovery, ride summaries with charts, history and calendar, analytics, personal records and achievements, goals, GPX import/export, full data export, multi-device sync and account deletion. `flutter analyze` is clean and 201 Flutter tests, 75 SQL assertions and 7 Edge Function tests pass. Nothing has been run on a real phone yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
+> **Status:** Phases 1–4 are built and pass their automated tests: GPS recording with crash recovery, ride summaries with charts, history and calendar, analytics, records, achievements, goals, GPX import/export, data export, multi-device sync, account deletion, and maps with route planning, saved routes and offline maps. `flutter analyze` is clean and 240 Flutter tests, 84 SQL assertions and 13 Edge Function tests pass. Nothing has been run on a real phone yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
 
 ## Quick start
 
@@ -25,10 +25,15 @@ flutter run
 # 2b. …or with a local Supabase backend
 supabase start                       # prints the API URL and the publishable (anon) key
 supabase db reset                    # applies supabase/migrations
-supabase functions serve             # optional: account deletion (delete-account)
+supabase functions serve             # optional: delete-account and route
+# Road routing needs an openrouteservice key (free plan), kept on the server:
+#   echo "ORS_API_KEY=your-key" > supabase/functions/.env   (local)
+#   supabase secrets set ORS_API_KEY=your-key                (hosted)
 cp env/env.example.json env/dev.json # paste the URL + publishable key
 flutter run --dart-define-from-file=env/dev.json
 ```
+
+Configuration keys (`env/env.example.json`): `TILE_STYLE_URL`, `ROUTING_PROVIDER` (`goti`, `valhalla` or `none`), `ROUTING_BASE_URL` (Valhalla only) and `OFFLINE_MAP_DOWNLOADS` (only for tile providers that allow bulk downloads). See docs/MAPS_ROUTING_AND_COSTS.md.
 
 On the Android emulator, use `http://10.0.2.2:54321` as the Supabase URL. Local Supabase sends emails to Inbucket/Mailpit (`supabase status` shows the URL), where you will find the 6-digit codes for sign-up and password reset.
 
@@ -41,7 +46,7 @@ On the Android emulator, use `http://10.0.2.2:54321` as the Supabase URL. Local 
 | Dart unit + widget tests | `flutter test` |
 | Calendar maths in a DST time zone | `TZ=America/New_York flutter test test/analytics` |
 | Screens rendered to PNG for review | `GOTI_SCREENSHOTS=1 flutter test test/screenshots` → `build/screenshots/` |
-| Edge Function (account deletion) | `deno test supabase/functions/` |
+| Edge Functions (account deletion, routing) | `deno test supabase/functions/` |
 | Database migrations, RLS and privacy (throw-away PostgreSQL) | `supabase/tests/local/run_local.sh` |
 | GPS algorithm accuracy on simulated rides | `python3 tool/gps_reference/evaluate.py` |
 | Same SQL tests against a local Supabase stack | `supabase/tests/run_against.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
@@ -56,6 +61,7 @@ lib/
   analytics/   periods, totals, best efforts, records, goals, achievements
   files/       GPX, CSV/JSON/zip export, save and share
   sync/        outbox push, pull from other devices, guest rides, sync status
+  routing/     routing engines (GOTI/openrouteservice, Valhalla), planner, saved routes
   features/    onboarding, auth, profile, settings, home, record, activities,
                progress (history, analytics, records, goals), data, shell, planned
 supabase/      migrations, SQL tests, Edge Function, email templates, CLI config

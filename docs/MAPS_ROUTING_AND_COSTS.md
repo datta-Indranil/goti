@@ -13,6 +13,11 @@ Free-tier figures were checked on 2026-12-11. They change, so re-check them befo
 
 Attribution: every map shows "© OpenStreetMap contributors" (ODbL), plus the provider's credit from the style JSON. Attribution is never hidden, and the attribution button stays visible on all layouts.
 
+### 1a. Offline maps (Phase 4)
+
+- **Viewed areas:** MapLibre keeps an ambient cache of tiles already viewed, so recently seen areas keep working offline. Settings › Maps › Clear map cache empties it.
+- **Whole-route downloads:** a saved route can store the map along its line (zooms 10–15, a MapLibre geometry region). This is **off by default** (`OFFLINE_MAP_DOWNLOADS=false`). OpenFreeMap's public instance allows offline downloads only up to 3,000 tiles and 50 MB each, with at most 4 parallel requests and a User-Agent naming the app (checked 2026-12-16). MapLibre Native doesn't let an app set the User-Agent or the number of parallel requests, so GOTI can't guarantee those terms. Turn downloads on for self-hosted tiles. GOTI also refuses any single download above 3,000 tiles (estimated before starting).
+
 ## 2. Routing engine (configurable: `ROUTING_PROVIDER`, `ROUTING_BASE_URL`)
 
 | Engine | Licence | Cycling quality | Elevation-aware | Ops cost | Verdict |
@@ -22,7 +27,17 @@ Attribution: every map shows "© OpenStreetMap contributors" (ODbL), plus the pr
 | Valhalla | MIT | Very good. `bicycle` costing with `bicycle_type`, `use_roads`, `use_hills` per request | Yes (elevation tiles) | Low RAM with tiled graph | **Recommended self-host target.** Per-request costing suits the "Avoid hills / avoid main roads" toggles |
 | openrouteservice public API | API: free plan | Good (`cycling-regular`, `cycling-road`, `cycling-mountain`, `cycling-electric`) | Yes | Free Standard plan: 2,000 directions/day and 40/min per key | **Phase 4 development default**, before self-hosting |
 
-The routing client is an interface (`RoutingProvider.route(points, profile) → RouteResult{geometry, distance, ascent, descent, instructions}`). Phase 4 implements openrouteservice first, then Valhalla. Routing is never faked with straight lines. If the engine is unreachable, planning says so, and the user can still draw a manual "straight segment" route that is explicitly labelled as such.
+The routing client is an interface (`RoutingProvider.route(waypoints, options) → RoutingResult{points, distance, ascent, descent, duration, elevation}`). Routing is never faked with straight lines. If the engine is unreachable, planning says so, and the user can choose a straight segment, which is drawn dashed and labelled.
+
+Phase 4 implements (`ROUTING_PROVIDER`):
+
+| Value | How | Key | Limits |
+|---|---|---|---|
+| `goti` (default) | App → Supabase Edge Function `route` → openrouteservice `POST /v2/directions/{profile}/geojson` with `elevation: true` | `ORS_API_KEY`, a function secret; never in the app | Per user: 20 a minute, 300 a day (`public.take_routing_quota`). Needs a signed-in user. The free ORS plan's 2,000 requests a day are shared by everyone, so this suits development and a small beta |
+| `valhalla` | App → `ROUTING_BASE_URL/route`, bicycle costing (`bicycle_type`, `use_hills`, `use_roads`), `elevation_interval` 30 m | none | Whatever the self-hosted server allows |
+| `none` | Straight, labelled segments only | — | — |
+
+The app routes each gap between waypoints separately and caches the results, so adding a point costs one request. Neither engine has been called live from this project yet (KNOWN_LIMITATIONS 10).
 
 ## 3. Supabase free plan (checked 2026-12-11)
 

@@ -83,6 +83,7 @@ goti/
 │   ├── analytics/                 # Phase 3 — pure Dart: periods, totals, best efforts,
 │   │                              #   records, goals, achievements, chart series; repositories
 │   ├── files/                     # Phase 3 — GPX read/write, CSV/JSON/zip export, save/share
+│   ├── routing/                   # Phase 4 — engines, planner, saved routes (pure Dart + data)
 │   ├── features/
 │   │   ├── onboarding/            # presentation + application
 │   │   ├── auth/                  # data / application / presentation
@@ -93,7 +94,7 @@ goti/
 │   │   ├── activities/            # ride summary, charts, best efforts, GPX export
 │   │   ├── progress/              # Phase 3 — history, analytics, records, goals
 │   │   ├── data/                  # Phase 3 — export, GPX import, account deletion
-│   │   ├── explore/               # Phase 4 — maps & routes
+│   │   ├── explore/               # Phase 4 — map, planner, saved routes, offline maps
 │   │   └── community/             # Phase 5 — social
 │   ├── gps/                       # Phase 2 — pure Dart recording engine
 │   └── sync/                      # outbox push, pull from other devices, guest rides
@@ -102,7 +103,7 @@ goti/
 ├── integration_test/              # device tests (Phase 2+)
 ├── supabase/
 │   ├── migrations/                # ordered SQL migrations
-│   ├── functions/delete-account/  # Edge Function (Deno) + tests
+│   ├── functions/                 # Edge Functions (Deno) + tests: delete-account, route
 │   ├── tests/                     # SQL assertion tests (RLS, constraints) + local runner
 │   └── config.toml                # Supabase CLI config (auth OTP settings)
 ├── env/env.example.json           # configuration template

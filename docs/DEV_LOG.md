@@ -99,3 +99,21 @@ The user asked to continue through building and testing, and to leave publishing
 **Bugs found by the new tests and self-review:** retry back-off could round to "now" (flaky test, real issue), chart thinning drift, the hard-delete/tombstone mismatch above, live sync status frozen by `asyncExpand` over never-ending watch streams, and a track download failure cached with no retry.
 
 **Verified:** 201 Flutter tests, 75 SQL assertions, 7 Deno tests, 4 time zones, schema upgrade snapshot. **Not verified:** live Supabase, platform builds, devices.
+
+## Session 5 — 2026-12-16: Phase 4 (routes & maps)
+
+The five Android build hosts were reported allowed but were still refused by this session's network settings, so platform builds stay with CI. The workspace restarted once mid-session; everything on disk survived, and work is now committed at each step.
+
+**Decisions**
+- Checked the API formats against the documentation first: openrouteservice GeoJSON directions (`POST /v2/directions/{profile}/geojson`, `Authorization` header, ascent/descent at the root of the feature properties), Valhalla `/route` (bicycle costing, polyline6 shapes, per-leg elevation at `elevation_interval`), OpenFreeMap's offline terms.
+- openrouteservice is called from an Edge Function, not the app, so the key stays on the server. The function checks a per-user quota with the caller's own token (no server-side database key needed) before spending the shared key.
+- Each gap between waypoints is routed separately and cached: adding a point costs one request, undo is free, and a straight segment can replace one failed gap. Straight segments are dashed, labelled, and leave climb unknown.
+- Unknown climb stays unknown (null, "—", "Unrated"), never 0.
+- Routes are immutable lines: re-planning makes a new route, so sync never merges point lists. `point_count` written last makes partial uploads invisible to other devices.
+- "Show my position" uses a separate foreground-only location stream with no recording service, asked for only after a tap and an explanation.
+- Offline route downloads are built but off by default: MapLibre can't set the User-Agent or parallelism that OpenFreeMap's offline terms require.
+- The shared map is described by a `MapSpec` and drawn by an injectable builder, so every map screen is widget-tested with a stand-in.
+
+**Bugs found:** name dialogs disposing their text field mid-animation; a route pulled mid-upload would have been skipped for good; climb of straight-line routes would have been stored as 0.
+
+**Verified:** 240 Flutter tests, 84 SQL assertions, 13 Deno tests, schema upgrades to v4. **Not verified:** live routing engines, live Supabase, platform builds, devices.

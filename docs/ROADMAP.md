@@ -70,9 +70,22 @@ Acceptance:
 - [ ] Tested against a live Supabase project (`supabase start`, migrations, Edge Function, two devices)
 - [ ] 📱 Exercise the share sheet / save dialog and the file picker on each platform
 
-## Phase 4: Routes & maps
+## Phase 4: Routes & maps (built and tested 2026-12-16)
 
 Explore map with current location, provider-configurable tiles, openrouteservice → Valhalla routing client, tap-to-plan routes with real road/cycle routing, elevation profile, difficulty estimate (distance + climbing per km), saved routes, GPX route import/export, offline map caching where the MapLibre platform supports it.
+
+Acceptance:
+
+- [x] Explore map; your position only after a tap and an explanation, foreground-only, never stored
+- [x] Tiles configurable (`TILE_STYLE_URL`); attribution always visible
+- [x] Routing engines behind one interface: GOTI's `route` Edge Function (openrouteservice, server-side key, per-user quota) and self-hosted Valhalla; "none" gives labelled straight lines
+- [x] Tap-to-plan with per-gap routing, undo, start over, reverse, back to start, bike type, avoid hills, prefer quiet roads, straight-line segments (dashed, labelled)
+- [x] Elevation profile, distance, climb, descent, time estimate, difficulty (documented heuristic; "Unrated" without climbing data)
+- [x] Saved routes (local first, synced, tombstones), route page with map, chart, rename, delete
+- [x] GPX route import (`<rte>` or untimed `<trk>`) and export; save a recorded ride as a route
+- [x] Offline: viewed areas cached by MapLibre, "Clear map cache"; whole-route downloads where the platform supports them and the tile provider allows (off for public OpenFreeMap, see MAPS_ROUTING_AND_COSTS §1a), capped at 3,000 tiles
+- [ ] Routing tested against live openrouteservice and Valhalla servers
+- [ ] 📱 Map, location dot, tap-to-plan and offline download on each platform
 
 ## Phase 5: Community
 
