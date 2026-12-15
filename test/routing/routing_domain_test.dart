@@ -62,20 +62,20 @@ void main() {
     });
 
     test('joining legs keeps one copy of shared points and sums figures', () {
-      final a = RoutingResult(
-        points: const [GeoPoint(0, 0), GeoPoint(0, 1)],
+      final a = const RoutingResult(
+        points: [GeoPoint(0, 0), GeoPoint(0, 1)],
         distanceM: 100,
         ascentM: 5,
         descentM: 1,
-        elevation: const [ElevationSample(0, 10), ElevationSample(100, 15)],
+        elevation: [ElevationSample(0, 10), ElevationSample(100, 15)],
         provider: 'openrouteservice',
       );
-      final b = RoutingResult(
-        points: const [GeoPoint(0, 1), GeoPoint(0, 2)],
+      final b = const RoutingResult(
+        points: [GeoPoint(0, 1), GeoPoint(0, 2)],
         distanceM: 50,
         ascentM: 2,
         descentM: 0,
-        elevation: const [ElevationSample(0, 15), ElevationSample(50, 17)],
+        elevation: [ElevationSample(0, 15), ElevationSample(50, 17)],
         provider: 'openrouteservice',
       );
       final j = joinLegs([a, b]);
