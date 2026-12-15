@@ -116,31 +116,11 @@ class _PlannerPanel extends ConsumerWidget {
   const _PlannerPanel();
 
   Future<void> _save(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Save route'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Name'),
-          onSubmitted: (v) => Navigator.pop(context, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final name = await showNameDialog(
+      context,
+      title: 'Save route',
+      action: 'Save',
     );
-    controller.dispose();
     if (name == null) return;
     final id = await ref.read(routePlannerProvider.notifier).save(name);
     if (context.mounted) context.go(routePath(id));

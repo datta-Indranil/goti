@@ -380,3 +380,82 @@ void showGotiSnackBar(BuildContext context, String message) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 }
+
+/// Asks for a short name. Returns the trimmed text, or null when cancelled
+/// or left empty. The dialog owns its text controller, so it stays valid
+/// while the dialog animates closed.
+Future<String?> showNameDialog(
+  BuildContext context, {
+  required String title,
+  required String action,
+  String initial = '',
+  int maxLength = 120,
+}) async {
+  final name = await showDialog<String>(
+    context: context,
+    builder: (context) => _NameDialog(
+      title: title,
+      action: action,
+      initial: initial,
+      maxLength: maxLength,
+    ),
+  );
+  final t = name?.trim();
+  return t == null || t.isEmpty ? null : t;
+}
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({
+    required this.title,
+    required this.action,
+    required this.initial,
+    required this.maxLength,
+  });
+
+  final String title;
+  final String action;
+  final String initial;
+  final int maxLength;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: widget.maxLength,
+        decoration: const InputDecoration(labelText: 'Name'),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (v) {
+          if (v.trim().isNotEmpty) Navigator.pop(context, v);
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _controller.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, _controller.text),
+          child: Text(widget.action),
+        ),
+      ],
+    );
+  }
+}

@@ -20,7 +20,10 @@ import 'package:goti/core/database/app_database.dart';
 import 'package:goti/core/design/tokens.dart';
 import 'package:goti/core/providers.dart';
 import 'package:goti/core/router/app_router.dart';
+import 'package:goti/features/explore/presentation/goti_map.dart';
 import 'package:goti/features/record/presentation/route_map.dart';
+import 'package:goti/routing/application/route_planner.dart';
+import 'package:goti/routing/data/routes_repository.dart';
 import 'package:goti/gps/application/recorder_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +32,7 @@ import '../helpers/fixture_rides.dart';
 import '../helpers/test_database.dart';
 
 final _enabled = Platform.environment['GOTI_SCREENSHOTS'] == '1';
+String _routeId = '';
 final _now = DateTime.utc(2026, 12, 13, 15);
 
 Future<void> _loadFonts() async {
@@ -94,8 +98,18 @@ Future<AppDatabase> _seed({bool withRides = true}) async {
     await FixtureRide.load(fixture)
         .recordInto(db, id: 'ride-${i++}', start: start, title: title);
   }
+  final routes = RoutesRepository(db, clock: () => _now);
+  _routeId = await routes.saveFromActivity('ride-0', userId: null);
+  await routes.saveFromActivity('ride-3', userId: null);
   return db;
 }
+
+Widget _specStandIn(MapSpec spec) => _mapStandIn(
+  route: [
+    for (final l in [...spec.lines, ...spec.dashedLines])
+      for (final p in l) (lat: p.lat, lon: p.lon),
+  ],
+);
 
 Widget _mapStandIn({
   required List<RoutePoint> route,
@@ -192,6 +206,8 @@ Future<void> _shoot(
       locationSourceProvider.overrideWithValue(FakeLocationSource()),
       recorderTickerEnabledProvider.overrideWithValue(false),
       routeMapBuilderProvider.overrideWithValue(_mapStandIn),
+      mapBuilderProvider.overrideWithValue(_specStandIn),
+      routingProviderProvider.overrideWithValue(null),
     ],
   );
   addTearDown(container.dispose);
@@ -212,7 +228,7 @@ Future<void> _shoot(
   }
 
   await settle();
-  container.read(routerProvider).go(location);
+  container.read(routerProvider).go(location.replaceAll('ROUTE', _routeId));
   await settle();
   if (before != null) {
     await before(tester, container);
@@ -254,6 +270,11 @@ void main() {
     ('analytics_desktop', '/profile/analytics', desktop, true),
     ('data', '/profile/data', phone, true),
     ('records_desktop', '/profile/records', desktop, true),
+    ('explore', '/explore', phone, true),
+    ('explore_desktop', '/explore', desktop, true),
+    ('routes', '/explore/routes', phone, true),
+    ('planner_empty', '/explore/plan', phone, true),
+    ('route', '/route/ROUTE', phone, true),
   ];
 
   for (final (name, location, size, rides) in shots) {

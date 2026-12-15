@@ -27,32 +27,13 @@ class RouteDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     String current,
   ) async {
-    final c = TextEditingController(text: current);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Rename route'),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Name'),
-          onSubmitted: (v) => Navigator.pop(context, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, c.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final name = await showNameDialog(
+      context,
+      title: 'Rename route',
+      action: 'Save',
+      initial: current,
     );
-    c.dispose();
-    if (name == null || name.trim().isEmpty) return;
+    if (name == null) return;
     await ref.read(routesRepositoryProvider).updateDetails(routeId, name: name);
     ref.read(activitySyncServiceProvider).syncPending().ignore();
   }
