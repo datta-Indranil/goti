@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../analytics/application/analytics_providers.dart';
 import '../../../community/application/community_providers.dart';
+import '../../community/presentation/community_widgets.dart' show plural;
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
@@ -136,7 +137,7 @@ class _SocialRow extends ConsumerWidget {
             runSpacing: GotiSpace.xs,
             children: [
               ActionChip(
-                label: Text('${card.followerCount} followers'),
+                label: Text(plural(card.followerCount, 'follower')),
                 onPressed: () => context.push(Routes.followers(id)),
               ),
               ActionChip(

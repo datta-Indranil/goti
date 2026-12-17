@@ -107,8 +107,9 @@ class _Post extends ConsumerWidget {
             children: [
               PersonTile(
                 person: c.author,
+                contentPadding: EdgeInsets.zero,
                 subtitle:
-                    '${DateFormat.yMMMEd().add_Hm().format(c.startTime.toLocal())}'
+                    '${DateFormat('EEE d MMM y, HH:mm').format(c.startTime.toLocal())}'
                     ' · ${visibilityLabel(c.visibility)}',
               ),
               const SizedBox(height: GotiSpace.sm),
@@ -355,6 +356,7 @@ class _CommentsState extends ConsumerState<_Comments> {
               for (final c in list)
                 _CommentTile(
                   comment: c,
+                  when: socialTimeOf(ref, c.createdAt),
                   mine: c.author.id == me,
                   onDelete: c.canDelete ? () => _delete(c) : null,
                   onReport: c.author.id == me
@@ -416,12 +418,14 @@ class _CommentsState extends ConsumerState<_Comments> {
 class _CommentTile extends StatelessWidget {
   const _CommentTile({
     required this.comment,
+    required this.when,
     required this.mine,
     this.onDelete,
     this.onReport,
   });
 
   final Comment comment;
+  final String when;
   final bool mine;
   final VoidCallback? onDelete;
   final VoidCallback? onReport;
@@ -452,10 +456,7 @@ class _CommentTile extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      TextSpan(
-                        text: '  ${socialTime(c.createdAt)}',
-                        style: GotiText.label,
-                      ),
+                      TextSpan(text: '  $when', style: GotiText.label),
                     ],
                   ),
                 ),

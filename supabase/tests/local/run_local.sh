@@ -40,6 +40,10 @@ echo "PostgreSQL: $("${DB[@]}" -At -c 'show server_version')"
 "${DB[@]}" -f "$HERE/supabase_shim.sql" >/dev/null
 
 HAS_POSTGIS="$("${DB[@]}" -At -c "select count(*) from pg_available_extensions where name = 'postgis'")"
+if [[ "${REQUIRE_POSTGIS:-0}" == "1" && "$HAS_POSTGIS" == "0" ]]; then
+  echo "PostGIS is required (REQUIRE_POSTGIS=1) but not installed" >&2
+  exit 1
+fi
 
 for m in "$ROOT"/migrations/*.sql; do
   name="$(basename "$m")"

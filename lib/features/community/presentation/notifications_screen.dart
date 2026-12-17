@@ -183,26 +183,33 @@ class _NotificationTileState extends ConsumerState<_NotificationTile> {
             ? const CircleAvatar(child: Icon(Icons.emoji_events_outlined))
             : PersonAvatar(person: n.actor!),
         title: Text(notificationText(n), maxLines: 3),
-        subtitle: Text(socialTime(n.createdAt), style: GotiText.label),
-        isThreeLine: request && n.requestPending,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(socialTimeOf(ref, n.createdAt), style: GotiText.label),
+            if (request && n.requestPending)
+              Padding(
+                padding: const EdgeInsets.only(top: GotiSpace.sm),
+                child: Wrap(
+                  spacing: GotiSpace.sm,
+                  children: [
+                    FilledButton(
+                      onPressed: _busy ? null : () => _answer(approve: true),
+                      child: const Text('Approve'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _busy ? null : () => _answer(approve: false),
+                      child: const Text('Decline'),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
         onTap: _open,
-        trailing: !request
-            ? null
-            : n.requestPending
-            ? Wrap(
-                spacing: GotiSpace.xs,
-                children: [
-                  TextButton(
-                    onPressed: _busy ? null : () => _answer(approve: false),
-                    child: const Text('Decline'),
-                  ),
-                  FilledButton(
-                    onPressed: _busy ? null : () => _answer(approve: true),
-                    child: const Text('Approve'),
-                  ),
-                ],
-              )
-            : const Text('Answered', style: GotiText.label),
+        trailing: request && !n.requestPending
+            ? const Text('Answered', style: GotiText.label)
+            : null,
       ),
     );
   }

@@ -34,6 +34,14 @@ String socialTime(DateTime t, {DateTime? now}) {
   return DateFormat('d MMM y').format(local);
 }
 
+/// "1 follower", "3 followers".
+String plural(int n, String one, [String? many]) =>
+    '$n ${n == 1 ? one : (many ?? '${one}s')}';
+
+/// [socialTime] against the app clock (so tests and screenshots agree).
+String socialTimeOf(WidgetRef ref, DateTime t) =>
+    socialTime(t, now: ref.read(clockProvider)());
+
 void showFailure(BuildContext context, AppFailure? failure) {
   if (failure == null || !context.mounted) return;
   showGotiSnackBar(context, failure.message);
@@ -61,12 +69,14 @@ class PersonTile extends StatelessWidget {
     required this.person,
     this.subtitle,
     this.trailing,
+    this.contentPadding,
     super.key,
   });
 
   final Person person;
   final String? subtitle;
   final Widget? trailing;
+  final EdgeInsetsGeometry? contentPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +87,7 @@ class PersonTile extends StatelessWidget {
           if (person.city != null) person.city!,
         ].join(' · ');
     return ListTile(
+      contentPadding: contentPadding,
       leading: PersonAvatar(person: person),
       title: Text(person.label, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: sub.isEmpty
@@ -357,7 +368,7 @@ class ActivityFeedCard extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(socialTime(c.startTime), style: GotiText.label),
+                    Text(socialTimeOf(ref, c.startTime), style: GotiText.label),
                   ],
                 ),
               ),

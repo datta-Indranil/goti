@@ -9,24 +9,33 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goti/app.dart';
+import 'package:goti/community/application/community_providers.dart';
+import 'package:goti/community/domain/community_models.dart';
 import 'package:goti/core/config/app_config.dart';
 import 'package:goti/core/database/app_database.dart';
 import 'package:goti/core/design/tokens.dart';
 import 'package:goti/core/providers.dart';
 import 'package:goti/core/router/app_router.dart';
+import 'package:goti/features/auth/application/auth_providers.dart';
+import 'package:goti/features/auth/data/auth_repository.dart' show AuthSnapshot;
 import 'package:goti/features/explore/presentation/goti_map.dart';
 import 'package:goti/features/record/presentation/route_map.dart';
 import 'package:goti/routing/application/route_planner.dart';
 import 'package:goti/routing/data/routes_repository.dart';
 import 'package:goti/gps/application/recorder_controller.dart';
+import 'package:goti/photos/photo_processing.dart';
+import 'package:goti/photos/photos_repository.dart';
+import 'package:goti/routing/domain/route_models.dart' show GeoPoint;
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_community.dart';
 import '../helpers/fake_location_source.dart';
 import '../helpers/fixture_rides.dart';
 import '../helpers/test_database.dart';
@@ -102,6 +111,123 @@ Future<AppDatabase> _seed({bool withRides = true}) async {
   _routeId = await routes.saveFromActivity('ride-0', userId: null);
   await routes.saveFromActivity('ride-3', userId: null);
   return db;
+}
+
+/// Sample riders for the community screens. Their lines are the seeded
+/// fixture rides with both ends cut off, as the server shares them.
+Future<FakeCommunity> _community(AppDatabase db) async {
+  Future<SharedLine> lineOf(String rideId) async {
+    final pts =
+        await (db.select(db.processedPoints)
+              ..where((t) => t.activityId.equals(rideId))
+              ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
+            .get();
+    final cut = pts.length ~/ 8;
+    return SharedLine([
+      [
+        for (final p in pts.sublist(cut, pts.length - cut))
+          GeoPoint(p.latitude, p.longitude),
+      ],
+    ]);
+  }
+
+  const nusrat = Person(
+    id: 'nusrat',
+    displayName: 'Nusrat Jahan',
+    username: 'nusrat_rides',
+    city: 'Dhaka',
+  );
+  const arif = Person(id: 'arif', displayName: 'Arif Rahman', username: 'arif');
+  const mitu = Person(id: 'mitu', displayName: 'Mitu Akter', username: 'mitu');
+  final f = FakeCommunity()
+    ..addPerson(nusrat, bio: 'Weekend climber. Early mornings by the river.')
+    ..addPerson(arif)
+    ..addPerson(mitu)
+    ..approvesFollowers.add('mitu')
+    ..follows[('me', 'nusrat')] = FollowState.accepted
+    ..follows[('me', 'arif')] = FollowState.accepted
+    ..follows[('nusrat', 'me')] = FollowState.accepted
+    ..follows[('mitu', 'me')] = FollowState.pending;
+  f.addCard(
+    card(
+      'c1',
+      nusrat,
+      start: _now.subtract(const Duration(hours: 5)),
+      title: 'Sunrise hill repeats',
+      distanceM: 18420,
+    ),
+    line: await lineOf('ride-0'),
+  );
+  f.addCard(
+    card(
+      'c2',
+      arif,
+      start: _now.subtract(const Duration(days: 1, hours: 2)),
+      title: 'Evening loop',
+      visibility: 'followers',
+      distanceM: 26310,
+    ),
+    line: await lineOf('ride-2'),
+  );
+  f.addCard(
+    card(
+      'c3',
+      nusrat,
+      start: _now.subtract(const Duration(days: 3)),
+      title: 'Long Sunday ride',
+      distanceM: 64250,
+    ),
+    line: await lineOf('ride-3'),
+  );
+  f.likes.addAll({('c1', 'arif'), ('c1', 'me'), ('c2', 'nusrat')});
+  f.commentsBy['c1'] = [
+    Comment(
+      id: 'k1',
+      activityId: 'c1',
+      author: arif,
+      body: 'Those climbs look brutal. Nice pace!',
+      createdAt: _now.subtract(const Duration(hours: 3)),
+    ),
+  ];
+  f.notes.addAll([
+    AppNotification(
+      id: 'n1',
+      type: NotificationType.followRequest,
+      createdAt: _now.subtract(const Duration(minutes: 40)),
+      actor: mitu,
+      requestPending: true,
+    ),
+    AppNotification(
+      id: 'n2',
+      type: NotificationType.comment,
+      createdAt: _now.subtract(const Duration(hours: 2)),
+      actor: nusrat,
+      activityId: 'ride-0',
+      activityTitle: 'Hill repeats',
+      commentExcerpt: 'See you on Saturday?',
+    ),
+    AppNotification(
+      id: 'n3',
+      type: NotificationType.like,
+      createdAt: _now.subtract(const Duration(hours: 6)),
+      readAt: _now,
+      actor: arif,
+      activityId: 'ride-0',
+      activityTitle: 'Hill repeats',
+    ),
+  ]);
+  // A zone where the first ride's shared line begins, as a home might be.
+  final first = (await lineOf('ride-0')).parts.first.first;
+  f.zones.add(
+    PrivacyZone(
+      id: 'z1',
+      label: 'Home',
+      latitude: first.lat,
+      longitude: first.lon,
+      radiusM: 300,
+    ),
+  );
+  return f;
 }
 
 Widget _specStandIn(MapSpec spec) => _mapStandIn(
@@ -184,6 +310,7 @@ Future<void> _shoot(
   required Size size,
   double ratio = 2,
   bool withRides = true,
+  bool community = false,
   Future<void> Function(WidgetTester, ProviderContainer)? before,
 }) async {
   tester.view.physicalSize = size * ratio;
@@ -192,6 +319,7 @@ Future<void> _shoot(
 
   final db = (await tester.runAsync(() => _seed(withRides: withRides)))!;
   addTearDown(db.close);
+  final fake = community ? await tester.runAsync(() => _community(db)) : null;
   final container = ProviderContainer(
     overrides: [
       appConfigProvider.overrideWithValue(
@@ -208,6 +336,14 @@ Future<void> _shoot(
       routeMapBuilderProvider.overrideWithValue(_mapStandIn),
       mapBuilderProvider.overrideWithValue(_specStandIn),
       routingProviderProvider.overrideWithValue(null),
+      if (fake != null) ...[
+        communityRemoteProvider.overrideWithValue(fake),
+        authStateProvider.overrideWith(
+          (ref) => Stream.value(
+            const AuthSnapshot(userId: 'me', email: 'me@example.com'),
+          ),
+        ),
+      ],
     ],
   );
   addTearDown(container.dispose);
@@ -288,4 +424,51 @@ void main() {
       );
     });
   }
+
+  // Community screens, against a fake server with sample riders.
+  final social = <(String, String, Size)>[
+    ('community', '/community', phone),
+    ('community_desktop', '/community', desktop),
+    ('post', '/post/c1', phone),
+    ('athlete', '/athlete/nusrat', phone),
+    ('notifications', '/community/notifications', phone),
+    ('followers', '/athlete/me/followers', phone),
+    ('privacy_zones', '/profile/settings/privacy-zones', phone),
+  ];
+  for (final (name, location, size) in social) {
+    testWidgets(name, skip: !_enabled, (tester) async {
+      await _shoot(
+        tester,
+        name: name,
+        location: location,
+        size: size,
+        community: true,
+      );
+    });
+  }
+
+  testWidgets('activity_photos', skip: !_enabled, (tester) async {
+    await _shoot(
+      tester,
+      name: 'activity_photos',
+      location: '/activity/ride-0',
+      size: const Size(400, 2400),
+      before: (tester, container) async {
+        await tester.runAsync(() async {
+          final colours = [(252, 90, 24), (67, 199, 122), (70, 120, 220)];
+          await container.read(photosRepositoryProvider).add('ride-0', [
+            for (final (r, g, b) in colours)
+              preparePhotoSync(
+                img.encodePng(
+                  img.fill(
+                    img.Image(width: 400, height: 300),
+                    color: img.ColorRgb8(r, g, b),
+                  ),
+                ),
+              ),
+          ]);
+        });
+      },
+    );
+  });
 }

@@ -239,16 +239,16 @@ class _Header extends ConsumerWidget {
                 runSpacing: GotiSpace.xs,
                 children: [
                   _Count(
-                    label: 'Followers',
-                    value: card.followerCount,
+                    label: plural(card.followerCount, 'follower'),
                     onTap: () => context.push(Routes.followers(p.id)),
                   ),
                   _Count(
-                    label: 'Following',
-                    value: card.followingCount,
+                    label: '${card.followingCount} following',
                     onTap: () => context.push(Routes.following(p.id)),
                   ),
-                  _Count(label: 'Activities', value: card.activityCount),
+                  _Count(
+                    label: plural(card.activityCount, 'activity', 'activities'),
+                  ),
                   Chip(
                     label: Text('${fmtDistance(card.totalDistanceM)} total'),
                   ),
@@ -295,15 +295,14 @@ class _Header extends ConsumerWidget {
 }
 
 class _Count extends StatelessWidget {
-  const _Count({required this.label, required this.value, this.onTap});
+  const _Count({required this.label, this.onTap});
 
   final String label;
-  final int value;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final text = Text('$value $label');
+    final text = Text(label);
     return onTap == null
         ? Chip(label: text)
         : ActionChip(label: text, onPressed: onTap);

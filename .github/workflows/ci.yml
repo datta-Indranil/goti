@@ -10,9 +10,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      # ubuntu-24.04 runners ship PostgreSQL server binaries; the script starts a
-      # throw-away cluster, applies the Supabase shim + migrations and runs the SQL tests.
-      - run: PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1) supabase/tests/local/run_local.sh
+      # ubuntu-24.04 runners ship PostgreSQL server binaries. PostGIS is added so the
+      # map privacy tests (start/end trimming, privacy zones) run too; the server
+      # package is upgraded with it so both come from the same minor release.
+      - name: Install PostGIS
+        run: |
+          PGV=$(ls /usr/lib/postgresql | sort -V | tail -1)
+          sudo apt-get update
+          sudo apt-get install -y "postgresql-$PGV" "postgresql-$PGV-postgis-3"
+      # The script starts a throw-away cluster, applies the Supabase shim + migrations
+      # and runs the SQL tests. REQUIRE_POSTGIS fails the job instead of skipping.
+      - run: REQUIRE_POSTGIS=1 PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1) supabase/tests/local/run_local.sh
 
   edge-functions:
     name: Edge Function tests (Deno)

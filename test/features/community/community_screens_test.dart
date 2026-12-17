@@ -340,13 +340,13 @@ void main() {
       await settle(tester);
       expect(find.text('Weekend climber'), findsOneWidget);
       expect(find.text('Public spin'), findsOneWidget);
-      expect(find.text('0 Followers'), findsOneWidget);
+      expect(find.text('0 followers'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Follow'));
       await settle(tester);
       expect(server.follows[('me', 'ann')], FollowState.accepted);
       expect(find.text('Following'), findsOneWidget);
-      expect(find.text('1 Followers'), findsOneWidget);
+      expect(find.text('1 follower'), findsOneWidget);
 
       await tester.tap(find.text('Following'));
       await settle(tester);
