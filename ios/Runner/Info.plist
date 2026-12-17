@@ -31,7 +31,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>GOTI uses your location to record your ride's route, distance and speed. Location is used only while you are recording.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>GOTI uses your photo library only when you choose a profile picture.</string>
+	<string>GOTI uses your photo library only when you choose a profile picture or add photos to a ride. Location and camera details are removed before a photo is shared.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

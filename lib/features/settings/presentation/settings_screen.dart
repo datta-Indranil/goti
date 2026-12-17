@@ -191,7 +191,7 @@ class SettingsScreen extends ConsumerWidget {
                 const ListTile(
                   title: Text('GOTI (গতি)'),
                   subtitle: Text(
-                    'Version 0.4.0 · Phase 4 build\n'
+                    'Version 0.5.0 · Phase 5 build\n'
                     'Map data © OpenStreetMap contributors',
                   ),
                 ),

@@ -113,10 +113,14 @@ for permission in (
 # --- iOS -----------------------------------------------------------------------------
 edit_plist(
     ROOT / "ios/Runner/Info.plist",
-    "display name + photo permissions (profile picture)",
+    "display name + photo permissions (profile picture, ride photos)",
     {
         "CFBundleDisplayName": "GOTI",
-        "NSPhotoLibraryUsageDescription": "GOTI uses your photo library only when you choose a profile picture.",
+        "NSPhotoLibraryUsageDescription": (
+            "GOTI uses your photo library only when you choose a profile picture "
+            "or add photos to a ride. Location and camera details are removed "
+            "before a photo is shared."
+        ),
         "NSCameraUsageDescription": "GOTI uses the camera only when you take a profile picture.",
     },
 )
