@@ -9,6 +9,7 @@ import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/router/app_gate.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../settings/application/settings_providers.dart';
 import 'community_widgets.dart';
 
@@ -326,7 +327,7 @@ class FollowListScreen extends ConsumerWidget {
         body: const CommunityUnavailable(),
       );
     }
-    final me = ref.watch(myProfileCardProvider).value?.person.id;
+    final me = ref.watch(currentUserIdProvider);
     final mine = me == userId;
     final list = ref.watch(followListProvider((userId, kind)));
     return Scaffold(
