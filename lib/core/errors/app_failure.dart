@@ -116,6 +116,9 @@ AppFailure mapDataError(Object error) {
       'P0429' => const ValidationFailure(
         "You're doing that too often. Try again shortly.",
       ),
+      'P0413' => const ValidationFailure(
+        'An activity can have at most 10 photos.',
+      ),
       _ => const UnexpectedFailure(),
     };
   }
