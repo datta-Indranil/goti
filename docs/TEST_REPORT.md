@@ -122,6 +122,39 @@ The 115 tests include 9 golden cases and 1 fixture-presence check. Earlier repor
 - **A route pulled mid-upload would have been skipped for good**, because its cursor moved past it. Routes now carry `point_count`, written last (which also moves `updated_at`); other devices take a route only when all its points are there. Tested.
 - **Climb of straight-line routes would have been stored as 0** ("flat") because the server column was NOT NULL. It is now nullable, and the app shows "—" and no difficulty rating.
 
+## Run 7 — 2026-12-18 (Phase 5, Flutter 3.50.3, PostgreSQL 16.16 + PostGIS 3.4.2, Linux x64)
+
+PostGIS is now installed in the workspace, so for the first time **all migrations apply, including the four spatial ones**, and the map privacy rules are tested against real PostGIS.
+
+| Suite | Result | How |
+|---|---|---|
+| `flutter analyze` / `dart format` | ✅ No issues / clean | |
+| `flutter test` | ✅ **303 pass**, 27 skipped (screenshot renders) | 45 test files |
+| Calendar maths and community dates in other time zones | ✅ 66 / 66 under New York and Dhaka | |
+| Local database upgrade | ✅ v4 → v5 and v2 → v5 equal the v5 snapshot | `migration_test.dart` |
+| Community controllers | ✅ 19 tests: feed paging without duplicates; a failed sketch request still shows cards; a failed next page keeps the list and reports it; likes optimistic and put back on refusal; comments trimmed, length-checked, delete put back on failure; follow → request with approval; block removes person from feed and follow; reports; search needs 2 characters; inbox approve/decline; mark read clears the badge; privacy-zone rebuild runs in batches until 0, retries after failure; no remote without an account | fake server |
+| Community screens | ✅ 23 widget tests: feed with sketch; empty feed; signed-out state; like/unlike with a refusal; own ride not likeable; badge; activity page with shared map, post and delete comment, report sheet, hidden activity, own ride explanation; profile follow/unfollow with confirmation, request state, block, hidden profile; approve/decline in followers list; notifications with approve; search and follow; add a privacy zone on the map and rebuild; failed rebuild retry; unblock; date labels; sketch projection keeps shape at 60°N; zone circle radius | stand-in map |
+| Photo processing | ✅ 7 tests on a camera-like JPEG with GPS EXIF: every APP1 segment and the camera make removed; rotation baked in (orientation 6 → upright, pixel check); long edge 2048; PNG input; unreadable input refused with a clear message; runs in an isolate | `package:image` |
+| Photo sync | ✅ 10 tests: uploaded to `<user>/<ride>/<id>.jpg` without metadata; waits for its ride without counting failures; a guest ride's photo goes up in the same run as the ride once attached; offline retry; 10-photo cap; delete hides at once and removes row and file after; deleted before upload never reaches the server; guest delete immediate; deleting a ride removes its stored files (including another device's); photos from other devices appear and ones deleted elsewhere go | fake server |
+| Photo section and export | ✅ add, status, delete; unreadable file explained; photos in the zip export | |
+| SQL | ✅ **169 / 169** assertions in 7 files. New `community.test.sql` (63): feed visibility (followers-only, pending, stranger, blocked, private, unfinished), paging; likes (not your own, once-only notice); comments (block hides and uncounts, can't be moved, delete rights); notifications (withdrawn request disappears, blocked actor removed, approval notice, mark read); profile cards and counts; search (prefix, case, `%` and `_` literal, self and blocked excluded); block list; server-owned activity columns; photo storage paths, 10-photo limit incl. retried insert, read rights follow the ride, nobody else can replace your file. New `spatial_privacy.test.sql` (21): nothing shared within 200 m of the start in Dhaka and at 60°N; short ride shares nothing; nothing inside a zone, line split around it; a new zone hides every ride at once; batched rebuild; trimming switched off; others get lines only through `shared_routes`, never private rides or points; thumbnails simplified; build function and shared line not writable by clients | PostGIS 3.4.2 |
+| Edge Functions | ✅ **14 / 14** Deno tests. New: account deletion removes activity photos in per-activity folders (230 files, paged) | |
+| Screenshots | ✅ 27 rendered, including feed (phone and desktop), activity page, profile, notifications, followers, privacy zones and ride photos | `GOTI_SCREENSHOTS=1` |
+| Platform builds / devices | ⛔ Not run | |
+
+### Found and fixed in this run
+
+- **Start/end trimming hid too little away from the equator.** It cut a fraction of the ground length along a line measured in degrees; a ride starting eastwards at 60°N showed its start from 125 m instead of 200 m. Now it cuts at recorded points at least the trim distance along the ground from each end, and privacy-zone circles get a 5 m margin. Measured with PostGIS before and after.
+- **Owners could write their own shared line and upload state** through the table API, so a buggy or modified client could have published an untrimmed track (SECURITY_PRIVACY's earlier claim was wrong). Clients may now write only the columns sync sends; finishing an upload runs as the database owner.
+- **Anyone could re-run the shared-line builder on someone else's ride** (it could not read anything, but it was callable). It now checks the owner and isn't callable from the API at all.
+- **A privacy zone added later left older rides showing the place** until something rebuilt them. Any zone or trimming change now hides all the user's shared lines in one statement; the app redraws them.
+- **Comments could be moved to another activity** by updating `activity_id`; only the body is editable now.
+- **Account deletion would have left activity photos behind** (it listed only the top folder); it now walks folders.
+- **Blocked people's comments and likes were still visible** to the blocker (and the reverse).
+- **Cards merged their buttons into one screen-reader node**, so the like button inside a feed card couldn't be reached separately. Cards no longer merge semantics.
+- **The offline message promised "your changes are kept on this device"** for likes and comments, which are not queued. Community actions say "try again when you're connected" instead.
+- **The iOS photo-library permission text mentioned only profile pictures.**
+
 ## Still required to accept Phases 1–2
 
 `supabase db reset` + `run_against.sh` (PostGIS migrations), the CI platform builds, and the 📱 items in ROADMAP.md.

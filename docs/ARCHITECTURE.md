@@ -84,6 +84,9 @@ goti/
 │   │                              #   records, goals, achievements, chart series; repositories
 │   ├── files/                     # Phase 3 — GPX read/write, CSV/JSON/zip export, save/share
 │   ├── routing/                   # Phase 4 — engines, planner, saved routes (pure Dart + data)
+│   ├── community/                 # Phase 5 — models, CommunityRemote (Supabase), controllers:
+│   │                              #   feed, likes, comments, people, inbox, privacy zones + redraw
+│   ├── photos/                    # Phase 5 — metadata-free re-encode, local store, picker
 │   ├── features/
 │   │   ├── onboarding/            # presentation + application
 │   │   ├── auth/                  # data / application / presentation
@@ -95,7 +98,8 @@ goti/
 │   │   ├── progress/              # Phase 3 — history, analytics, records, goals
 │   │   ├── data/                  # Phase 3 — export, GPX import, account deletion
 │   │   ├── explore/               # Phase 4 — map, planner, saved routes, offline maps
-│   │   └── community/             # Phase 5 — social
+│   │   └── community/             # Phase 5 — feed, activity page, profiles, follow lists,
+│   │                              #   notifications, search, report, privacy zones, blocked
 │   ├── gps/                       # Phase 2 — pure Dart recording engine
 │   └── sync/                      # outbox push, pull from other devices, guest rides
 ├── test/                          # unit + widget tests (mirrors lib/), screenshot renders

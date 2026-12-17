@@ -117,3 +117,21 @@ The five Android build hosts were reported allowed but were still refused by thi
 **Bugs found:** name dialogs disposing their text field mid-animation; a route pulled mid-upload would have been skipped for good; climb of straight-line routes would have been stored as 0.
 
 **Verified:** 240 Flutter tests, 84 SQL assertions, 13 Deno tests, schema upgrades to v4. **Not verified:** live routing engines, live Supabase, platform builds, devices.
+
+## Session 6 — 2026-12-18: Phase 5 (community)
+
+PostGIS 3.4.2 was installed in the workspace (the PostgreSQL 16 server package had to be upgraded to 16.16 to match it), so the spatial migrations ran and were tested for the first time. CI now installs PostGIS too and fails if it's missing instead of skipping those tests.
+
+**Decisions**
+- Tested the shared-line builder before building on it, since that line is all other people will ever see of a ride. It hid too little at high latitudes; rewrote the trimming to measure along the ground.
+- All community reads are `SECURITY INVOKER` functions over the existing RLS, so the visibility rules live in one place (and their tests). The few `SECURITY DEFINER` functions (block list, shared-line build and rebuild, finishing an upload) filter by `auth.uid()` themselves and say why.
+- Privacy changes are safe by default: adding a zone or changing trimming hides every shared line of the user in one statement, and the app redraws them in batches it can resume. Nothing shows the old line in between.
+- Feed cards draw a sketch from the server's trimmed, simplified line (≤ ~300 steps), never from recorded points; the activity page uses the full trimmed line on the map.
+- Likes and comments are optimistic but not queued offline: they are put back with a message if the server refuses. Rides, routes, goals and photos stay in the outbox.
+- Notifications are in-app only (no push service, so nothing extra to pay for or configure). Opening the inbox clears the badge; unread rows stay highlighted for that visit.
+- Photos are decoded and re-encoded on the device (bake rotation, drop EXIF/XMP/ICC, ≤ 2048 px, JPEG 85) before they are stored, so no copy with location ever exists in GOTI. They wait in the outbox until their ride is on the server, and a second pass in the same sync run sends them as soon as it is.
+- Removed the "planned feature" placeholder screen: no destination is unbuilt any more.
+
+**Bugs found:** trimming too short away from the equator; owners able to write their shared line and upload state; the builder callable on others' rides; zones not applied to older rides until rebuilt; movable comments; account deletion missing nested photo files; blocked people's comments and likes visible; card buttons merged for screen readers; an offline message that promised queuing; an outdated iOS photo permission text.
+
+**Verified:** 303 Flutter tests, 169 SQL assertions (PostGIS), 14 Deno tests, schema upgrades to v5, 27 screenshots reviewed. **Not verified:** live Supabase (storage, signed URLs, two accounts), platform builds, devices.

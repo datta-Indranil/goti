@@ -87,9 +87,26 @@ Acceptance:
 - [ ] Routing tested against live openrouteservice and Valhalla servers
 - [ ] 📱 Map, location dot, tap-to-plan and offline download on each platform
 
-## Phase 5: Community
+## Phase 5: Community (built and tested 2026-12-18)
 
-Profiles, follow/approve/remove, feed (server-side visibility via the existing RLS), likes, comments, notifications (in-app first), block/report, privacy zones UI. Server-side trimming is already enforced from Phase 2.
+Profiles, follow/approve/remove, feed (server-side visibility via the existing RLS), likes, comments, notifications (in-app first), block/report, privacy zones UI, activity photos. Server-side trimming is enforced from Phase 2; this phase measured it and fixed it.
+
+Acceptance:
+
+- [x] Feed: your rides and the shared rides of people you follow (accepted), newest first, paged; route sketches drawn only from the server's trimmed line
+- [x] Activity page for others: figures, trimmed map, photos, likes, comments; "not available" when hidden
+- [x] Profiles: counts, follow / requested / following, follows you; followers and following lists; your own pending requests approved or declined there or from the inbox; remove a follower
+- [x] Likes (optimistic, put back if refused; never on your own ride) and comments (add, delete your own or any on your ride, report)
+- [x] In-app notifications: follow, request, request approved, like, comment; badge; approve/decline in place; no repeats from follow/unfollow or like/unlike loops
+- [x] Block (both directions hidden: profile, rides, likes, comments, search, notifications; follows removed) and unblock; report a person, ride or comment
+- [x] Search by @username prefix or name; `%` and `_` are literal; blocked people never appear
+- [x] Privacy zones: place on the map (with your position on request), radius 100 m – 2 km, list, remove. Any change hides every shared line of the user at once; the app redraws them in batches and says how many are left
+- [x] Start/end trimming measured on the ground (was short at high latitudes) and tested with PostGIS
+- [x] Activity photos: re-encoded without EXIF/GPS, upright, ≤ 2048 px, ≤ 10 per ride; stored on the device, uploaded after the ride, deleted everywhere, in the data export
+- [x] Server write paths tightened: clients can't write `route_geometry` or `upload_state`, can't move comments, follows and likes are rate-limited
+- [ ] Tested against a live Supabase project (storage uploads and signed URLs, two accounts on two devices)
+- [ ] 📱 Feed, photo picking (gallery and desktop file dialog), privacy-zone map on each platform
+- Not in this phase: push notifications, sharing planned routes with others, photo captions (KNOWN_LIMITATIONS).
 
 ## Phase 6: Cross-platform release
 

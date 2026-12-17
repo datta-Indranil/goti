@@ -58,14 +58,14 @@ Every numeric style sets `FontFeature.tabularFigures()`, so live values don't ji
 
 | Component | Purpose |
 |---|---|
-| `GotiCard` | Rounded `card` surface with optional header row and action |
+| `GotiCard` | Rounded `card` surface, optionally tappable. Does not merge its children into one screen-reader node (Phase 5), so buttons inside stay reachable |
 | `StatTile` | Label + value + unit + optional delta (▲ / ▼, coloured) |
 | `StatRow` | 2–4 `StatTile`s with equal widths, wrapping on narrow screens |
 | `SectionHeader` | Overline title + optional trailing action |
 | `PrimaryButton` / `SecondaryButton` | Filled orange / outlined, loading state, full-width option |
 | `GotiTextField` | Labelled input with error text and password visibility toggle |
 | `EmptyState` | Icon, title, explanation. No fake data, no dead buttons |
-| `InlineBanner` | Offline / not-configured / guest-mode notices |
+| `InlineBanner` | Offline / not-configured / guest-mode notices; optional action button (Phase 5: "Review", "Update now") |
 | `GotiLogo` | Original wordmark: "GOTI" plus a forward-leaning speed bar (CustomPainter, no image assets) |
 
 ## 3. Navigation map
@@ -85,12 +85,18 @@ Launch ─► [not onboarded] /onboarding  (Welcome → Privacy & offline → Un
             │    ├─ /explore/plan               (P4) route planner
             │    └─ /explore/route/:id          (P4)
             ├─ Record      /record               (P2) live recorder → /record/summary/:id
-            ├─ Community   /community            (P5) feed, search, notifications
-            │    └─ /community/athlete/:id      (P5)
+            ├─ Community   /community            (P5) feed of followed riders and yours
+            │    ├─ /community/search           find riders, follow
+            │    ├─ /community/notifications    inbox, approve/decline requests
+            │    ├─ /post/:id                   activity page for others (top level)
+            │    └─ /athlete/:id                profile (top level)
+            │         └─ /athlete/:id/followers, /following
             └─ Profile     /profile              profile header, stats, shortcuts
                  ├─ /profile/edit               name, username, bio, city, photo
                  ├─ /profile/settings           units, default visibility, privacy, sync, account
-                 │    └─ /profile/settings/sync  sync issues
+                 │    ├─ /profile/settings/sync  sync issues
+                 │    ├─ /profile/settings/privacy-zones   (P5) zones on a map
+                 │    └─ /profile/settings/blocked         (P5) blocked people
                  ├─ /profile/activities         history: list + calendar + search, filters, sort
                  ├─ /profile/analytics          7D/30D/3M/6M/1Y/All with previous-period changes
                  ├─ /profile/records            best efforts, personal bests, achievements
@@ -106,7 +112,17 @@ Sidebar entries are Dashboard · Explore · Record¹ · Community · Profile, fo
 
 ### Phase 1 honesty rule
 
-Destinations whose features belong to later phases render a clearly labelled "Not built yet — arrives in Phase N" panel. It has no buttons that pretend to work. As of Phase 4 only **Community** (Phase 5) uses it; every other screen works.
+Destinations whose features belonged to later phases rendered a clearly labelled "Not built yet — arrives in Phase N" panel with no buttons that pretend to work. Since Phase 5 every destination is built and the panel has been removed. Community without an account (or in a build without a server) says so plainly and offers sign-in instead.
+
+Phase 5 design notes:
+
+- Feed cards show a route **sketch** drawn from the server's trimmed line (never recorded points), so cards stay cheap: no map tiles in a scrolling list. The activity page uses the real map.
+- Visibility is always visible: a globe, group or lock icon on each card with "Visible to: …".
+- Likes and comments are muted until used; a liked ride's thumb turns orange. Your own rides show the count but no like button.
+- Follow buttons say what will happen: Follow (filled), Requested / Following (outlined, confirm before undoing).
+- Unread notifications are tinted with the muted accent; follow requests show Approve and Decline under the text.
+- Privacy zones are drawn as orange circles on the map; the redraw banner says how many rides still show no map.
+- Ride photos show their upload state (on this device / waiting / uploaded) and a privacy note.
 
 Phase 4 screens: `/explore` (map, your position, plan, saved routes; side panel on desktop), `/explore/plan` (tap-to-plan; panel below the map on phones, beside it on desktop), `/explore/routes`, `/route/:id` (top level, like `/activity/:id`). Straight segments are dashed so they can't pass for roads; start markers are green, end markers orange.
 

@@ -4,7 +4,7 @@
 
 GOTI is a cycling app that is free first, private first and works offline first. It runs on Android, iOS, Windows and macOS from one Flutter codebase, backed by Supabase (PostgreSQL + PostGIS).
 
-> **Status:** Phases 1–4 are built and pass their automated tests: GPS recording with crash recovery, ride summaries with charts, history and calendar, analytics, records, achievements, goals, GPX import/export, data export, multi-device sync, account deletion, and maps with route planning, saved routes and offline maps. `flutter analyze` is clean and 240 Flutter tests, 84 SQL assertions and 13 Edge Function tests pass. Nothing has been run on a real phone yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
+> **Status:** Phases 1–5 are built and pass their automated tests: GPS recording with crash recovery, ride summaries with charts, history and calendar, analytics, records, achievements, goals, GPX import/export, data export, multi-device sync, account deletion, maps with route planning, saved routes and offline maps, and community (feed, likes, comments, follows and requests, notifications, search, block and report, privacy zones, ride photos without location data). `flutter analyze` is clean and 303 Flutter tests, 169 SQL assertions (with PostGIS) and 14 Edge Function tests pass. Nothing has been run on a real phone yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for exactly what has and hasn't been verified.
 
 ## Quick start
 
@@ -47,7 +47,7 @@ On the Android emulator, use `http://10.0.2.2:54321` as the Supabase URL. Local 
 | Calendar maths in a DST time zone | `TZ=America/New_York flutter test test/analytics` |
 | Screens rendered to PNG for review | `GOTI_SCREENSHOTS=1 flutter test test/screenshots` → `build/screenshots/` |
 | Edge Functions (account deletion, routing) | `deno test supabase/functions/` |
-| Database migrations, RLS and privacy (throw-away PostgreSQL) | `supabase/tests/local/run_local.sh` |
+| Database migrations, RLS and privacy (throw-away PostgreSQL; spatial tests need PostGIS, `REQUIRE_POSTGIS=1` fails without it) | `supabase/tests/local/run_local.sh` |
 | GPS algorithm accuracy on simulated rides | `python3 tool/gps_reference/evaluate.py` |
 | Same SQL tests against a local Supabase stack | `supabase/tests/run_against.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 | Everything, in CI | `.github/workflows/ci.yml` |
@@ -62,9 +62,12 @@ lib/
   files/       GPX, CSV/JSON/zip export, save and share
   sync/        outbox push, pull from other devices, guest rides, sync status
   routing/     routing engines (GOTI/openrouteservice, Valhalla), planner, saved routes
+  community/   community models, server access, feed/likes/comments/people/inbox controllers
+  photos/      metadata-free photo re-encoding, local photo store
   features/    onboarding, auth, profile, settings, home, record, activities,
-               progress (history, analytics, records, goals), data, shell, planned
-supabase/      migrations, SQL tests, Edge Function, email templates, CLI config
+               progress (history, analytics, records, goals), data, explore,
+               community, shell
+supabase/      migrations, SQL tests, Edge Functions, email templates, CLI config
 docs/          architecture and specs (start with docs/ARCHITECTURE.md)
 tool/          bootstrap.sh, configure_platforms.py
 ```

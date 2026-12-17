@@ -73,18 +73,18 @@ erDiagram
 |---|---|---|---|
 | profiles | any signed-in user unless blocked (either direction) | owner (update) | created by the `on_auth_user_created` trigger |
 | user_settings | owner | owner (update) | units, default visibility, start/end trim, follow approval |
-| privacy_zones | owner | owner | circles hidden from shared routes |
-| activities | owner; others if `upload_state = complete`, not deleted, and the visibility rule passes | owner | `upload_state` can only become `complete` in the server finalize function |
+| privacy_zones | owner | owner | circles (100 m – 2 km) cut out of shared routes; any change hides the owner's shared lines until rebuilt |
+| activities | owner; others if `upload_state = complete`, not deleted, and the visibility rule passes | owner, **only the columns sync sends** (Phase 5) | `upload_state`, `route_geometry` and `shared_route_stale` are server-owned |
 | activity_points | **owner only** | owner | full-resolution GPS, including rejected samples with their status |
 | activity_statistics | owner | owner | GPS quality metrics and best efforts for records |
-| activity_photos | follows the activity's visibility | owner | storage bucket policies come in Phase 3 |
+| activity_photos | follows the activity's visibility | owner (insert, delete; no update) | path `<user>/<activity>/<name>.jpg` checked by trigger; at most 10 per activity (`P0413`) |
 | routes / route_points | owner; others per visibility | owner | routes default to private |
 | goals, achievements | owner | owner | achievements must reference verifiable activity data |
-| followers | both parties; accepted edges are visible to non-blocked users | follower inserts; followee approves; either deletes | status is set by a trigger, so a client cannot self-approve |
+| followers | both parties; accepted edges are visible to non-blocked users | follower inserts; followee approves; either deletes | status is set by a trigger, so a client cannot self-approve; 60 follows per hour |
 | blocked_users | blocker | blocker | blocking deletes follows in both directions |
-| activity_likes | whoever can see the activity | the liker, but not on their own activities | |
-| activity_comments | whoever can see the activity | the author; the activity owner can delete | rate limited (10 per minute) |
-| notifications | recipient | triggers only; the recipient may set `read_at` | column-level grant |
+| activity_likes | whoever can see the activity, except likes by people blocked either way | the liker, but not on their own activities | 300 per hour |
+| activity_comments | whoever can see the activity, except comments by people blocked either way | the author (body only); the activity owner can delete | rate limited (10 per minute) |
+| notifications | recipient | triggers only; the recipient may set `read_at` | types: follow, follow_request, follow_accepted, like, comment, achievement; no repeats from toggling |
 | content_reports | reporter | reporter | moderation reads with the service role; 20 per hour |
 
 The visibility rule (`private.can_view_content`):
@@ -98,6 +98,24 @@ private                        → no
 ```
 
 The `anon` role has no table privileges at all. Shared web links, if added later, will go through an Edge Function that returns a deliberately limited payload.
+
+### Community functions (Phase 5, `20261218000100_community.sql`)
+
+All `SECURITY INVOKER` (RLS applies) unless noted.
+
+| Function | Returns |
+|---|---|
+| `activity_feed(user?, before_start?, before_id?, limit)` | `activity_card` rows, newest first. Without a user: yours plus accepted followees'. Keyset paging on `(start_time, id)` |
+| `activity_cards(ids[])` | the same card for given finished activities: author, figures, like and comment counts, `liked_by_me`, photo paths |
+| `profile_card(user)` | profile, follower/following/activity counts and distance you may see, both follow states, your pending requests; no row when blocked |
+| `search_profiles(query, limit)` | username prefix or name substring, ≥ 2 characters, `%`/`_` literal, not you |
+| `follow_list(user, 'followers' \| 'following', limit, offset)` | yours include pending requests first |
+| `activity_comment_list(activity)`, `activity_likers(activity)` | with authors and `can_delete` |
+| `my_notifications(before?, before_id?, limit)`, `unread_notification_count()`, `mark_notifications_read(up_to?)` | inbox with actor, activity title, comment excerpt, `request_pending` |
+| `my_blocked_users()` | **definer**: your block list (blocked profiles are otherwise hidden from you) |
+| `finalize_activity_upload(...)` | now **definer**, because `upload_state` isn't client-writable; still only the caller's activity |
+| `rebuild_my_shared_routes(limit)` *(spatial)* | **definer**: redraws up to `limit` of your hidden lines; returns how many still wait |
+| `shared_routes(ids[], thumbnail)` *(spatial)* | GeoJSON of the trimmed lines you may see; thumbnails simplified to ~300 steps |
 
 ## 3. Idempotency and conflict rules
 
@@ -118,7 +136,9 @@ The `anon` role has no table privileges at all. Shared web links, if added later
 ## 5. Spatial design (PostGIS)
 
 - `route_geometry` is `geography(LineString, 4326)`. `geography` gives metres-correct distances without choosing a projection, which matters for a product used both in Bangladesh and abroad.
-- The **shareable** geometry is computed on the server at finalize time (Phase 2) from `activity_points`. The steps are: drop rejected points, trim the first and last `start_end_trim_m` metres, remove any part inside the owner's privacy zones, then simplify. Because the server does this, a modified client cannot publish an untrimmed track.
+- The **shareable** geometry is computed on the server at finalize time from `activity_points`. The steps are: drop rejected points; keep only points at least `start_end_trim_m` metres **along the ground** from each end (Phase 5; the Phase 2 version measured in degrees and hid too little at high latitudes); remove any part inside the owner's privacy zones (radius + 5 m); then simplify (~5 m). Clients can't write the column, so a modified client cannot publish an untrimmed track.
+- Changing privacy zones or the trim setting clears every shared line of the owner in one statement and sets `shared_route_stale`; `rebuild_my_shared_routes()` redraws them in batches. Others never see an old line in between.
+- Others read lines only through `shared_routes()`; `activity_points` stays owner-only.
 - Point-in-time GPS stays as plain `latitude`/`longitude` columns. Points are never queried spatially one by one, and keeping them plain makes export simple.
 
 ## 6. Storage
@@ -126,9 +146,9 @@ The `anon` role has no table privileges at all. Shared web links, if added later
 | Bucket | Public | Path rule | Limit |
 |---|---|---|---|
 | `avatars` | read: yes | `avatars/<user_id>/…`, writable by that user only (tested) | 2 MB; JPEG/PNG/WebP |
-| `activity-photos` | no | Planned for Phase 5 (with the feed), visibility tied to the activity | — |
+| `activity-photos` | no | `<user_id>/<activity_id>/<name>.jpg`; insert only into your own folder and your own activities; update (upload retry) and delete only your own folder; read your own folder, or a file whose `activity_photos` row you may see (tested) | 5 MB; JPEG |
 
-## 7. On-device schema (Drift, schema version 3)
+## 7. On-device schema (Drift, schema version 5)
 
 | Table | Purpose |
 |---|---|
@@ -158,7 +178,9 @@ Which local rows the person in front of the app may see: their own plus rides sa
 
 ## 7a. Upload completion (server)
 
-`public.finalize_activity_upload(activity_id, expected_points)` is SECURITY INVOKER, so RLS applies. It counts the caller's uploaded points, refuses with `P0409` if any are missing, marks the activity `complete`, then calls `private.build_shared_geometry()`. On plain PostgreSQL that is a no-op stub. With PostGIS it builds the line from accepted points, trims the start and end, cuts out privacy zones and simplifies. Tested in `upload.test.sql`, except for the PostGIS part.
+`public.finalize_activity_upload(activity_id, expected_points)` counts the caller's uploaded points, refuses with `P0409` if any are missing, marks the activity `complete`, then calls `private.build_shared_geometry()`. Since Phase 5 it is SECURITY DEFINER (clients can no longer write `upload_state`) and filters by `auth.uid()` itself. On plain PostgreSQL the builder is a no-op stub. With PostGIS it builds the line from accepted points, trims the start and end, cuts out privacy zones and simplifies. Tested in `upload.test.sql` and, with PostGIS, `spatial_privacy.test.sql`.
+
+Schema version 5 (Phase 5): `activity_photos` (id, ride, size, `storage_path` once uploaded or pulled, `sync_state` local_only/pending/synced, `deleted_at` while a delete waits for the server) and `photo_blobs` (the metadata-free JPEG, separate so lists don't load pictures). Photos added on another device are listed with no blob and shown through a signed link. `sync_queue` also carries `photo` jobs (`upload` / `delete`).
 
 Schema version 4 (Phase 4): `routes` (Drift class `SavedRoutes`, table name `routes`) and `route_points` mirror the server tables. A route's line is fixed once saved; re-planning saves a new route, so sync never reconciles point lists. Local-only columns: `routed_by` (who computed the line) and `offline_region_id` (MapLibre region holding its map).
 
@@ -171,7 +193,7 @@ Schema version 4 (Phase 4): `routes` (Drift class `SavedRoutes`, table name `rou
 
 ## 7b. Deletes are tombstones (Phase 3)
 
-`public.delete_activity(id)` (SECURITY INVOKER, idempotent) sets `deleted_at`, and removes the points, statistics and photo rows straight away, so a tombstone costs almost no storage. With PostGIS, a trigger also clears the shared route. A trigger keeps tombstones deleted, so a late edit from another device can't bring a ride back. Goals got a `deleted_at` column with the same protection.
+`public.delete_activity(id)` (SECURITY INVOKER, idempotent) sets `deleted_at`, and removes the points, statistics and photo rows straight away, so a tombstone costs almost no storage. Photo *files* can't be removed from SQL; the app removes them (listing the server's photo rows first) before calling it. With PostGIS, a trigger also clears the shared route. A trigger keeps tombstones deleted, so a late edit from another device can't bring a ride back. Goals got a `deleted_at` column with the same protection.
 
 The owner's devices pull tombstones through the normal cursor (the select policy shows owners their own deleted rows; nobody else sees them). `private.purge_tombstones(older_than default '90 days')` hard-deletes old tombstones. Clients can't call it. To run it nightly with pg_cron (available on the free plan):
 
@@ -186,4 +208,5 @@ A device that stays offline longer than the purge age won't learn about deletes 
 
 - `supabase/tests/local/run_local.sh` creates a throw-away PostgreSQL cluster. It applies a small Supabase shim (roles, `auth.uid()`, storage tables), then the migrations, then every `*.test.sql`.
 - Each test file runs in `BEGIN … ROLLBACK` and checks itself (`tests.eq`, `tests.throws`). To run the same files against a real local Supabase stack, use `supabase/tests/run_against.sh`.
-- Current result: see `docs/TEST_REPORT.md`. The PostGIS migration is skipped in the sandbox and must be verified on a Supabase stack.
+- Spatial migrations and `*spatial*` tests need PostGIS. Without it they are skipped locally; `REQUIRE_POSTGIS=1` (used by CI) fails instead.
+- Current result: see `docs/TEST_REPORT.md` (run 7: 169 assertions on PostgreSQL 16 + PostGIS 3.4). Still to run once on Supabase's own image with `supabase db reset`.

@@ -64,6 +64,13 @@ Mitigations, in order:
 
 These are decided at the Phase 3 sync review using measured data.
 
+### Capacity estimate for photos and community (Phase 5)
+
+- Ride photos are re-encoded on the device to at most 2048 px at JPEG quality 85: typically 0.3–1 MB, capped at 10 per ride. **The 1 GB free storage holds roughly 1,500–3,000 photos.** Feed cards load photos only when a ride has them; each view through a signed link counts towards the 5 GB egress (about 5,000–15,000 photo views a month). Profile pictures are much smaller (≤ 512 px).
+- The feed sends no map tiles: cards draw the shared line, simplified to about 300 steps (≈ 6–10 KB of GeoJSON per card). The activity page uses the full trimmed line (~5 m detail) and the normal tile provider.
+- Notifications are in-app only, so there is no push service to pay for or configure. Push (FCM/APNs) is free to send but needs per-platform setup; it is not built.
+- If photos outgrow the free plan: lower the size cap, keep only the first N photos per ride on the server, or move to Pro (100 GB).
+
 ## 4. Expected costs by stage (estimates)
 
 | Stage | Users | Monthly cost |
