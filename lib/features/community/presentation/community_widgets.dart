@@ -165,6 +165,7 @@ class _FollowButtonState extends ConsumerState<FollowButton> {
           )
         : Text(label);
     return Semantics(
+      container: true,
       button: true,
       label: '$label ${widget.person.label}',
       excludeSemantics: true,
@@ -292,6 +293,7 @@ class LikeButton extends ConsumerWidget {
     final like = ref.read(likesProvider.notifier).effective(card);
     final mine = card.author.id == me;
     return Semantics(
+      container: true,
       button: !mine,
       label: mine
           ? '${like.count} likes'

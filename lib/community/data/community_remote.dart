@@ -3,6 +3,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors/app_failure.dart';
 import '../domain/community_models.dart';
 
+/// Community actions aren't queued for later like rides are, so the offline
+/// message must not promise that the change is kept.
+const communityOffline = NetworkFailure(
+  "You're offline or the server can't be reached. Try again when you're "
+  'connected.',
+);
+
 /// Everything the community features ask of the server. Visibility, blocking
 /// and privacy trimming are enforced there (supabase/migrations/*community*,
 /// *rls*); the app only displays what comes back.
@@ -94,10 +101,13 @@ class SupabaseCommunityRemote implements CommunityRemote {
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
       return await body();
+    } on NetworkFailure {
+      throw communityOffline;
     } on AppFailure {
       rethrow;
     } catch (e) {
-      throw mapDataError(e);
+      final failure = mapDataError(e);
+      throw failure is NetworkFailure ? communityOffline : failure;
     }
   }
 

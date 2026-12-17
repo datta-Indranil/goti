@@ -23,6 +23,9 @@ class GotiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
+      // Buttons inside a card stay separate for screen readers instead of
+      // being merged into one node with the card.
+      semanticContainer: false,
       child: InkWell(
         onTap: onTap,
         child: Padding(padding: padding, child: child),

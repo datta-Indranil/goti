@@ -33,7 +33,7 @@ class FakeCommunity implements CommunityRemote {
 
   /// Method names that fail with [failure] until removed.
   final failOn = <String>{};
-  AppFailure failure = const NetworkFailure();
+  AppFailure failure = communityOffline;
 
   /// When set, calls named here wait for it to complete (to observe
   /// optimistic UI).
