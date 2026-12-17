@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../community/application/community_providers.dart';
 import '../../../core/providers.dart';
 import '../../../core/units/units.dart';
 import '../../auth/application/auth_providers.dart';
@@ -35,6 +36,10 @@ final settingsSyncProvider = Provider<void>((ref) {
   Future<void> run() async {
     await repo.setGuestMode(false);
     await repo.syncWithServer(userId);
+    // Settings pushed from this device may have changed start/end trimming
+    // while offline; the server then hides shared maps until rebuilt.
+    if (!ref.mounted) return;
+    await ref.read(sharedRoutesRebuilderProvider.notifier).run();
   }
 
   run().ignore();

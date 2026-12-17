@@ -473,6 +473,20 @@ class NotificationsController extends AsyncNotifier<NotificationsState> {
     );
   }
 
+  /// Opening the inbox counts as reading what was loaded: the badge clears,
+  /// but rows stay highlighted until the next visit.
+  Future<void> markSeen() async {
+    final items = state.value?.items;
+    if (items == null || !items.any((n) => n.unread)) return;
+    try {
+      await _require(ref).markAllRead(upTo: items.first.createdAt);
+    } on AppFailure catch (e) {
+      _log.fine('Mark seen failed: $e');
+      return;
+    }
+    ref.invalidate(unreadCountProvider);
+  }
+
   /// Approve or decline a follow request from the inbox.
   Future<AppFailure?> answerRequest(
     AppNotification n, {

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../analytics/application/analytics_providers.dart';
+import '../../../community/application/community_providers.dart';
 import '../../../core/design/theme.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
@@ -83,6 +84,7 @@ class _SignedInProfile extends ConsumerWidget {
             child: Center(child: CircularProgressIndicator()),
           ),
         },
+        const _SocialRow(),
         const SizedBox(height: GotiSpace.md),
         Row(
           children: [
@@ -110,6 +112,58 @@ class _SignedInProfile extends ConsumerWidget {
               : () => context.go(Routes.editProfile),
         ),
       ],
+    );
+  }
+}
+
+/// Followers, following and waiting requests, from the server. Hidden while
+/// offline (the rest of the profile still works).
+class _SocialRow extends ConsumerWidget {
+  const _SocialRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final card = ref.watch(myProfileCardProvider).value;
+    if (card == null) return const SizedBox.shrink();
+    final id = card.person.id;
+    return Padding(
+      padding: const EdgeInsets.only(top: GotiSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: GotiSpace.sm,
+            runSpacing: GotiSpace.xs,
+            children: [
+              ActionChip(
+                label: Text('${card.followerCount} followers'),
+                onPressed: () => context.push(Routes.followers(id)),
+              ),
+              ActionChip(
+                label: Text('${card.followingCount} following'),
+                onPressed: () => context.push(Routes.following(id)),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.public, size: 16),
+                label: const Text('As others see you'),
+                onPressed: () => context.push(Routes.athlete(id)),
+              ),
+            ],
+          ),
+          if (card.pendingRequestCount > 0) ...[
+            const SizedBox(height: GotiSpace.sm),
+            InlineBanner(
+              icon: Icons.person_add_alt_outlined,
+              message:
+                  '${card.pendingRequestCount} follow '
+                  '${card.pendingRequestCount == 1 ? 'request' : 'requests'} '
+                  'waiting',
+              actionLabel: 'Review',
+              onAction: () => context.push(Routes.followers(id)),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

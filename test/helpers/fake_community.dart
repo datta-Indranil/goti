@@ -344,10 +344,11 @@ class FakeCommunity implements CommunityRemote {
   }
 
   @override
-  Future<void> markAllRead() async {
+  Future<void> markAllRead({DateTime? upTo}) async {
     await _enter('markAllRead');
     for (var i = 0; i < notes.length; i++) {
-      if (notes[i].unread) {
+      if (notes[i].unread &&
+          (upTo == null || !notes[i].createdAt.isAfter(upTo))) {
         notes[i] = notes[i].copyWith(readAt: DateTime.utc(2026, 12, 18));
       }
     }

@@ -236,12 +236,18 @@ class InlineBanner extends StatelessWidget {
     required this.message,
     this.icon = Icons.info_outline,
     this.tone = BannerTone.info,
+    this.actionLabel,
+    this.onAction,
     super.key,
   });
 
   final String message;
   final IconData icon;
   final BannerTone tone;
+
+  /// Optional button at the end (shown only with [onAction]).
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -271,6 +277,17 @@ class InlineBanner extends StatelessWidget {
               ),
             ),
           ),
+          if (onAction != null && actionLabel != null) ...[
+            const SizedBox(width: GotiSpace.sm),
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: GotiSpace.sm),
+              ),
+              child: Text(actionLabel!),
+            ),
+          ],
         ],
       ),
     );

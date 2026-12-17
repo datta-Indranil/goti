@@ -61,7 +61,9 @@ abstract interface class CommunityRemote {
 
   Future<List<AppNotification>> notifications({AppNotification? after});
   Future<int> unreadCount();
-  Future<void> markAllRead();
+
+  /// Marks notifications created up to [upTo] (default: all) as read.
+  Future<void> markAllRead({DateTime? upTo});
 
   Future<List<PrivacyZone>> privacyZones();
   Future<void> addPrivacyZone(PrivacyZone zone);
@@ -352,8 +354,11 @@ class SupabaseCommunityRemote implements CommunityRemote {
   });
 
   @override
-  Future<void> markAllRead() => _guard(() async {
-    await _c.rpc<Object?>('mark_notifications_read');
+  Future<void> markAllRead({DateTime? upTo}) => _guard(() async {
+    await _c.rpc<Object?>(
+      'mark_notifications_read',
+      params: {'p_up_to': upTo?.toUtc().toIso8601String()},
+    );
   });
 
   @override

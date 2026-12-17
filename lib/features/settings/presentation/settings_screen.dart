@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +13,9 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_gate.dart';
 import '../../../core/units/units.dart';
 import '../../../core/validation/validators.dart';
+import '../../../community/application/community_providers.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../community/presentation/privacy_screens.dart' show RebuildBanner;
 import '../application/settings_providers.dart';
 import '../domain/user_preferences.dart';
 import 'maps_section.dart';
@@ -27,7 +31,13 @@ class SettingsScreen extends ConsumerWidget {
     final repo = ref.read(settingsRepositoryProvider);
     final userId = ref.read(currentUserIdProvider);
     final current = await repo.read();
-    await repo.update(change(current), userId: userId);
+    final next = change(current);
+    await repo.update(next, userId: userId);
+    // The server hides shared maps when trimming changes; redraw them.
+    if (next.hideStartEnd != current.hideStartEnd ||
+        next.startEndTrimM != current.startEndTrimM) {
+      unawaited(ref.read(sharedRoutesRebuilderProvider.notifier).run());
+    }
   }
 
   @override
@@ -118,6 +128,27 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       _update(ref, (p) => p.copyWith(autoAcceptFollowers: !v)),
                 ),
+                if (ref.watch(communityRemoteProvider) != null) ...[
+                  ListTile(
+                    leading: const Icon(Icons.shield_outlined),
+                    title: const Text('Privacy zones'),
+                    subtitle: const Text(
+                      'Cut places like home out of the maps others see.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go(Routes.privacyZones),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.block),
+                    title: const Text('Blocked people'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go(Routes.blockedPeople),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: GotiSpace.lg),
+                    child: RebuildBanner(),
+                  ),
+                ],
                 const _Group('Maps'),
                 const MapsSection(),
                 if (signedIn) ...[const _Group('Sync'), const SyncSection()],

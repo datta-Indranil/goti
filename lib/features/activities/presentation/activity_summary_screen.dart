@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../community/application/community_providers.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/design/text_field.dart';
 import '../../../core/design/theme.dart';
@@ -159,6 +160,7 @@ class _Summary extends ConsumerWidget {
                 Text(when, style: GotiText.label),
                 const SizedBox(height: GotiSpace.sm),
                 _SyncStatus(state: activity.syncState),
+                _CommunityLink(activity: activity),
                 if (activity.pointsState == 'remote')
                   _TrackDownload(activityId: activity.id),
                 const SizedBox(height: GotiSpace.lg),
@@ -223,6 +225,30 @@ class _Summary extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the community view of a synced ride (likes, comments and the map
+/// others see).
+class _CommunityLink extends ConsumerWidget {
+  const _CommunityLink({required this.activity});
+
+  final LocalActivity activity;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (activity.syncState != 'synced' ||
+        ref.watch(communityRemoteProvider) == null) {
+      return const SizedBox.shrink();
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: () => context.push(Routes.post(activity.id)),
+        icon: const Icon(Icons.forum_outlined, size: 18),
+        label: const Text('Likes, comments and the map others see'),
       ),
     );
   }

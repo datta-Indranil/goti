@@ -8,13 +8,19 @@ import '../../features/auth/presentation/password_reset_screens.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
+import '../../community/domain/community_models.dart' show FollowListKind;
+import '../../features/community/presentation/activity_post_screen.dart';
+import '../../features/community/presentation/athlete_screen.dart';
+import '../../features/community/presentation/community_screen.dart';
+import '../../features/community/presentation/notifications_screen.dart';
+import '../../features/community/presentation/privacy_screens.dart';
+import '../../features/community/presentation/search_screen.dart';
 import '../../features/data/presentation/data_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/explore/presentation/route_detail_screen.dart';
 import '../../features/explore/presentation/route_planner_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
-import '../../features/planned/presentation/planned_feature_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/progress/presentation/analytics_screen.dart';
@@ -96,6 +102,32 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             ActivitySummaryScreen(activityId: state.pathParameters['id']!),
       ),
+      GoRoute(
+        path: '/post/:id',
+        builder: (context, state) =>
+            ActivityPostScreen(activityId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/athlete/:id',
+        builder: (context, state) =>
+            AthleteScreen(userId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'followers',
+            builder: (context, state) => FollowListScreen(
+              userId: state.pathParameters['id']!,
+              kind: FollowListKind.followers,
+            ),
+          ),
+          GoRoute(
+            path: 'following',
+            builder: (context, state) => FollowListScreen(
+              userId: state.pathParameters['id']!,
+              kind: FollowListKind.following,
+            ),
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) =>
             AdaptiveShell(navigationShell: shell),
@@ -138,20 +170,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.community,
-                builder: (context, state) => const PlannedFeatureScreen(
-                  title: 'Community',
-                  phase: 5,
-                  icon: Icons.groups_outlined,
-                  summary:
-                      'Social features come after the recorder is proven '
-                      'reliable. Privacy rules are already enforced by the '
-                      'server.',
-                  capabilities: [
-                    'Follow riders, approve follow requests',
-                    'Activity feed, likes and comments',
-                    'Block and report',
-                  ],
-                ),
+                builder: (context, state) => const CommunityScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'search',
+                    builder: (context, state) => const CommunitySearchScreen(),
+                  ),
+                  GoRoute(
+                    path: 'notifications',
+                    builder: (context, state) => const NotificationsScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -172,6 +201,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'sync',
                         builder: (context, state) => const SyncIssuesScreen(),
+                      ),
+                      GoRoute(
+                        path: 'privacy-zones',
+                        builder: (context, state) => const PrivacyZonesScreen(),
+                      ),
+                      GoRoute(
+                        path: 'blocked',
+                        builder: (context, state) =>
+                            const BlockedPeopleScreen(),
                       ),
                     ],
                   ),
