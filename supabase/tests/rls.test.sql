@@ -135,8 +135,9 @@ select tests.eq((select title from public.activities where id = '00000000-0000-7
 
 select tests.authenticate('alice');
 set local role authenticated;
-update public.activities set upload_state = 'complete'
-where id = '00000000-0000-7000-8000-000000000004';
+select tests.throws($q$update public.activities set upload_state = 'complete'
+                      where id = '00000000-0000-7000-8000-000000000004'$q$,
+                    '42501', 'upload_state is not writable by clients');
 select tests.eq((select upload_state::text from public.activities
                  where id = '00000000-0000-7000-8000-000000000004'),
                 'incomplete', 'clients cannot mark an upload complete directly');

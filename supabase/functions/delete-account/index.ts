@@ -37,7 +37,8 @@ Deno.serve((req) =>
     async listFiles(bucket, prefix) {
       const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: 100 });
       if (error) throw error;
-      return (data ?? []).map((f) => f.name);
+      // Folders are listed with a null id.
+      return (data ?? []).map((f) => ({ name: f.name, folder: f.id === null }));
     },
     async removeFiles(bucket, paths) {
       const { error } = await admin.storage.from(bucket).remove(paths);

@@ -87,38 +87,78 @@ select tests.eq(
      from public.activities where id = '00000000-0000-7000-8000-0000000005a4'),
   'MULTILINESTRING', 'the line is split around the zone');
 
--- 5. A zone added later applies to earlier rides once they are rebuilt.
+-- 5. A zone added later hides every earlier ride at once, until rebuilt.
 insert into public.privacy_zones (user_id, label, latitude, longitude, radius_m)
 values (tests.uid('sam'), 'Work', 23.78, 90.41 + 1000 / (111195.0 * cos(radians(23.78))), 200);
-select tests.eq(public.rebuild_my_shared_routes() >= 4, true, 'rebuild covers every finished ride');
+select tests.eq(
+  (select count(*)::int from public.activities
+    where user_id = tests.uid('sam') and (route_geometry is not null or not shared_route_stale)),
+  0, 'a new zone hides the shared line of every ride straight away');
+select tests.eq(public.rebuild_my_shared_routes(2), 2, 'rebuild works in batches and says what is left');
+select tests.eq(public.rebuild_my_shared_routes(), 0, 'the next batch finishes');
 select tests.eq(
   (select extensions.st_distance(route_geometry,
             pg_temp.pt(23.78, 90.41 + 1000 / (111195.0 * cos(radians(23.78))))) >= 200
      from public.activities where id = '00000000-0000-7000-8000-0000000005a1'),
   true, 'the new zone is cut out of an earlier ride');
 
--- 6. Switching trimming off shares the whole line.
-update public.user_settings set hide_start_end = false where user_id = tests.uid('sam');
+-- 6. Switching trimming off shares the whole line; changing it hides lines first.
 delete from public.privacy_zones where user_id = tests.uid('sam');
+select public.rebuild_my_shared_routes();
+update public.user_settings set hide_start_end = false where user_id = tests.uid('sam');
+select tests.eq((select bool_and(shared_route_stale) from public.activities
+                  where user_id = tests.uid('sam')), true,
+                'changing the start/end setting hides lines until rebuilt');
 select public.rebuild_my_shared_routes();
 select tests.eq(
   (select extensions.st_distance(route_geometry, pg_temp.pt(23.78, 90.41)) < 1
      from public.activities where id = '00000000-0000-7000-8000-0000000005a1'),
   true, 'without trimming the line starts at the start');
 update public.user_settings set hide_start_end = true where user_id = tests.uid('sam');
+insert into public.privacy_zones (user_id, label, latitude, longitude, radius_m)
+values (tests.uid('sam'), 'Home', 23.78 + 1500 / 111195.0, 90.41, 300);
 select public.rebuild_my_shared_routes();
 
--- 7. Others see the shared line and never the raw points.
+-- 7. Others see the shared line (via shared_routes) and never the raw points.
+-- A zigzag ride, 10 km north with 15 m wiggles every 50 m.
+select pg_temp.ride('sam', '00000000-0000-7000-8000-0000000005a5',
+  (select array_agg(array[23.78 + k * 50 / 111195.0,
+                          90.50 + (case when k % 2 = 0 then 0 else 15 end)
+                                  / (111195.0 * cos(radians(23.78)))] order by k)
+     from generate_series(0, 200) k));
+update public.activities set visibility = 'private'
+ where id = '00000000-0000-7000-8000-0000000005a2';
+
 select tests.authenticate('fay');
-select tests.eq((select count(*)::int from public.activities
-                  where id = '00000000-0000-7000-8000-0000000005a1' and route_geometry is not null),
-                1, 'another user can see the shared, trimmed line of a public ride');
+select tests.eq((select count(*)::int from public.shared_routes(
+                   array['00000000-0000-7000-8000-0000000005a1',
+                         '00000000-0000-7000-8000-0000000005a4']::uuid[])),
+                2, 'another user gets the shared lines of public rides');
+select tests.eq((select count(*)::int from public.shared_routes(
+                   array['00000000-0000-7000-8000-0000000005a2']::uuid[])),
+                0, 'but nothing of a private ride');
+select tests.eq((select geojson::jsonb ->> 'type' from public.shared_routes(
+                   array['00000000-0000-7000-8000-0000000005a4']::uuid[], false)),
+                'MultiLineString', 'a line split by a zone arrives as several parts');
+select tests.eq(
+  (select jsonb_array_length(geojson::jsonb -> 'coordinates') from public.shared_routes(
+     array['00000000-0000-7000-8000-0000000005a5']::uuid[], true))
+  < (select jsonb_array_length(geojson::jsonb -> 'coordinates') from public.shared_routes(
+     array['00000000-0000-7000-8000-0000000005a5']::uuid[], false)),
+  true, 'thumbnails are simplified more than the full line');
+select tests.eq(
+  (select jsonb_array_length(geojson::jsonb -> 'coordinates') <= 301 from public.shared_routes(
+     array['00000000-0000-7000-8000-0000000005a5']::uuid[], true)),
+  true, 'a thumbnail stays small');
 select tests.eq((select count(*)::int from public.activity_points
                   where activity_id = '00000000-0000-7000-8000-0000000005a1'),
                 0, 'another user can never read the recorded points');
 
 select tests.throws($q$select private.build_shared_geometry('00000000-0000-7000-8000-0000000005a1')$q$,
-                    '42501', 'nobody else can rebuild a ride''s shared line');
+                    '42501', 'the build function is not callable from the API');
+select tests.throws($q$update public.activities set route_geometry = null
+                      where id = '00000000-0000-7000-8000-0000000005a1'$q$,
+                    '42501', 'clients cannot write the shared line');
 
 reset role;
 set local role anon;
