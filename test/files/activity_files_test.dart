@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goti/photos/photo_processing.dart';
+import 'package:goti/photos/photos_repository.dart';
+import 'package:image/image.dart' as img;
 import 'package:goti/core/database/app_database.dart';
 import 'package:goti/files/activity_files.dart';
 import 'package:goti/files/gpx.dart';
@@ -246,6 +249,9 @@ void main() {
           id: 'manual',
           start: DateTime.utc(2026, 12, 2, 7),
         );
+        await PhotosRepository(db, newId: () => 'p1').add('manual', [
+          preparePhotoSync(img.encodePng(img.Image(width: 20, height: 10))),
+        ]);
         final bytes = await ActivityFiles(
           db,
           clock: () => now,
@@ -261,6 +267,7 @@ void main() {
             'goals.json',
             'settings.json',
             'gpx/2026-12-01-hill-repeats.gpx',
+            'photos/manual/p1.jpg',
           ]),
         );
         expect(

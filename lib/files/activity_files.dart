@@ -310,7 +310,7 @@ class ActivityFiles {
 
   /// Everything GOTI stores about the user on this device, as a zip:
   /// README, activities (CSV + JSON), one GPX per activity with a track,
-  /// goals, settings and the cached profile.
+  /// photos, goals, settings and the cached profile.
   Future<Uint8List> exportArchive(String? userId) async {
     final archive = Archive();
     void addText(String name, String text) {
@@ -333,6 +333,28 @@ class ActivityFiles {
         usedNames.add(name);
       }
       addText('gpx/$name', await gpxFor(a.id));
+    }
+
+    // Photos kept on this device (already without metadata).
+    for (final a in activities) {
+      final rows =
+          await (_db.select(_db.activityPhotos).join([
+                innerJoin(
+                  _db.photoBlobs,
+                  _db.photoBlobs.photoId.equalsExp(_db.activityPhotos.id),
+                ),
+              ])..where(
+                _db.activityPhotos.activityId.equals(a.id) &
+                    _db.activityPhotos.deletedAt.isNull(),
+              ))
+              .get();
+      for (final r in rows) {
+        final photo = r.readTable(_db.activityPhotos);
+        final bytes = r.readTable(_db.photoBlobs).jpeg;
+        archive.addFile(
+          ArchiveFile('photos/${a.id}/${photo.id}.jpg', bytes.length, bytes),
+        );
+      }
     }
 
     final goals =
@@ -402,6 +424,8 @@ activities.json  The same activities with descriptions, GPS quality figures
                  and best efforts (seconds per standard distance).
 gpx/             One GPX 1.1 file per activity with its full recorded route,
                  including start and end. Treat these as private.
+photos/          Photos you added, by activity id, as stored on this device
+                 (without location or camera details).
 goals.json       Your goals (distance and climb targets in metres).
 settings.json    Your app settings.
 profile.json     Your profile, if you are signed in.

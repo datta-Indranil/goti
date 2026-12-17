@@ -56,6 +56,12 @@ class GuestRides {
           clientUpdatedAt: Value(now),
         ),
       );
+      // Their photos' upload jobs were queued when added; they now have
+      // somewhere to go.
+      await (_db.update(_db.activityPhotos)..where(
+            (t) => t.activityId.equals(a.id) & t.syncState.equals('local_only'),
+          ))
+          .write(const ActivityPhotosCompanion(syncState: Value('pending')));
       await _db
           .into(_db.syncQueue)
           .insert(

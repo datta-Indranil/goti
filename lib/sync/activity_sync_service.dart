@@ -69,6 +69,24 @@ class ActivitySyncService {
     if (remote == null || userId == null) return report;
 
     final now = _clock().toUtc();
+    // A photo waits for its ride; when that ride uploads later in the same
+    // run, one more pass sends the photo right away.
+    for (var pass = 0; pass < 2; pass++) {
+      final before = report.uploaded;
+      final waited = await _pass(remote, userId, now, report);
+      if (report.authRequired || !waited || report.uploaded == before) break;
+    }
+    return report;
+  }
+
+  /// Runs every due job once. Returns true when some job had to wait.
+  Future<bool> _pass(
+    SyncRemote remote,
+    String userId,
+    DateTime now,
+    SyncReport report,
+  ) async {
+    var waited = false;
     final jobs =
         await (_db.select(_db.syncQueue)
               ..where(
@@ -82,6 +100,7 @@ class ActivitySyncService {
     for (final job in jobs) {
       try {
         final done = await _runJob(remote, userId, job);
+        if (done == null) waited = true;
         if (done != null) {
           await (_db.delete(
             _db.syncQueue,
@@ -99,7 +118,7 @@ class ActivitySyncService {
         final outcome = _classify(error);
         if (outcome == _Outcome.stop) {
           report.authRequired = true;
-          break;
+          return false;
         }
         final attempts = job.attempts + 1;
         final giveUp = outcome == _Outcome.fail || attempts >= maxAttempts;
@@ -128,7 +147,7 @@ class ActivitySyncService {
         }
       }
     }
-    return report;
+    return waited;
   }
 
   /// Returns the operation name when the job is complete (or obsolete), or

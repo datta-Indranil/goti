@@ -7,6 +7,7 @@ import 'package:goti/core/errors/app_failure.dart';
 import 'package:goti/photos/photo_processing.dart';
 import 'package:goti/photos/photos_repository.dart';
 import 'package:goti/sync/activity_sync_service.dart';
+import 'package:goti/sync/guest_rides.dart';
 import 'package:image/image.dart' as img;
 
 import '../helpers/fake_server.dart';
@@ -100,6 +101,20 @@ void main() {
     server.activities['r1'] = {'id': 'r1', 'user_id': 'u1'};
     await sync().syncPending();
     expect(server.photoRows.keys, ['photo-1']);
+  });
+
+  test('a guest ride\'s photo goes up with the ride once attached', () async {
+    await insertActivity(db, id: 'g1', start: now);
+    await repo.add('g1', [photo]); // queued before the ride's own upload
+    expect((await repo.watch('g1').first).single.syncState, 'local_only');
+
+    await GuestRides(db, clock: () => now).attach('u1');
+    expect((await repo.watch('g1').first).single.syncState, 'pending');
+
+    final report = await sync().syncPending();
+    expect(report.uploaded, 2, reason: 'the ride, then its photo, in one run');
+    expect(server.photoRows.values.single['storage_path'], 'u1/g1/photo-1.jpg');
+    expect(await db.select(db.syncQueue).get(), isEmpty);
   });
 
   test('offline: the upload is retried later', () async {
