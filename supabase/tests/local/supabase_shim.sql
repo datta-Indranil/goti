@@ -86,3 +86,8 @@ $$;
 grant usage on schema storage to anon, authenticated, service_role;
 grant select on storage.buckets to anon, authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
+
+-- Supabase keeps extensions (PostGIS among them) in schema `extensions`, usable by the
+-- API roles.
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated;

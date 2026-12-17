@@ -54,6 +54,10 @@ done
 pass=0; fail=0
 for t in "$ROOT"/tests/*.test.sql; do
   name="$(basename "$t")"
+  if [[ "$name" == *spatial* && "$HAS_POSTGIS" == "0" ]]; then
+    echo "SKIPPED  $name (PostGIS not installed here)"
+    continue
+  fi
   if out="$("${DB[@]}" -f "$t" 2>&1)"; then
     n="$(grep -c 'ok - ' <<<"$out" || true)"
     echo "PASS     $name ($n assertions)"
