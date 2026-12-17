@@ -140,12 +140,25 @@ class ActivitySyncService {
   ) async {
     if (job.entityType == 'goal') return _runGoalJob(remote, userId, job);
     if (job.entityType == 'route') return _runRouteJob(remote, userId, job);
+    if (job.entityType == 'photo') return _runPhotoJob(remote, userId, job);
     final activity = await (_db.select(
       _db.activities,
     )..where((t) => t.id.equals(job.entityId))).getSingleOrNull();
 
     if (job.operation == 'delete') {
       if (activity != null && activity.userId != userId) return null;
+      // Stored photo files aren't removed by the database, so they go first
+      // (rows from the server, which include other devices' photos, and
+      // ours). If the delete below fails, the retry finds them again.
+      final paths = <String>{
+        for (final r in await remote.activityPhotos(job.entityId))
+          r['storage_path']! as String,
+        for (final p in await (_db.select(
+          _db.activityPhotos,
+        )..where((t) => t.activityId.equals(job.entityId))).get())
+          ?p.storagePath,
+      };
+      if (paths.isNotEmpty) await remote.removePhotoObjects(paths.toList());
       await remote.deleteActivity(job.entityId);
       await (_db.delete(
         _db.activities,
@@ -324,6 +337,63 @@ class ActivitySyncService {
     await (_db.update(_db.savedRoutes)..where((t) => t.id.equals(route.id)))
         .write(const SavedRoutesCompanion(syncState: Value('synced')));
     return 'update';
+  }
+
+  /// Uploads a photo once its ride is on the server, or removes it there.
+  Future<String?> _runPhotoJob(
+    SyncRemote remote,
+    String userId,
+    SyncJobRow job,
+  ) async {
+    final photo = await (_db.select(
+      _db.activityPhotos,
+    )..where((t) => t.id.equals(job.entityId))).getSingleOrNull();
+    if (photo == null) return job.operation; // already gone
+    final activity = await (_db.select(
+      _db.activities,
+    )..where((t) => t.id.equals(photo.activityId))).getSingleOrNull();
+    if (activity != null &&
+        activity.userId != null &&
+        activity.userId != userId) {
+      return null; // another account's ride
+    }
+    final path =
+        photo.storagePath ?? '$userId/${photo.activityId}/${photo.id}.jpg';
+
+    if (job.operation == 'delete') {
+      await remote.deletePhoto(photo.id, path);
+      await (_db.delete(
+        _db.activityPhotos,
+      )..where((t) => t.id.equals(photo.id))).go();
+      return 'delete';
+    }
+
+    if (photo.deletedAt != null || photo.syncState == 'synced') return 'upload';
+    if (activity == null || activity.deletedAt != null) return 'upload';
+    // Wait (without counting a failure) until the ride itself is uploaded.
+    if (activity.userId == null || activity.syncState != 'synced') return null;
+    final blob = await (_db.select(
+      _db.photoBlobs,
+    )..where((t) => t.photoId.equals(photo.id))).getSingleOrNull();
+    if (blob == null) return 'upload';
+    await remote.uploadPhoto(path, blob.jpeg);
+    await remote.insertPhoto({
+      'id': photo.id,
+      'activity_id': photo.activityId,
+      'user_id': userId,
+      'storage_path': path,
+      'width': photo.width,
+      'height': photo.height,
+    });
+    await (_db.update(
+      _db.activityPhotos,
+    )..where((t) => t.id.equals(photo.id))).write(
+      ActivityPhotosCompanion(
+        storagePath: Value(path),
+        syncState: const Value('synced'),
+      ),
+    );
+    return 'upload';
   }
 
   static Map<String, Object?> routeRow(LocalRoute r) => {

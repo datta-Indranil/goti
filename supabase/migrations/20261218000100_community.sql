@@ -657,6 +657,18 @@ create policy activity_photos_objects_insert on storage.objects
     )
   );
 
+-- Uploads use upsert so a retried upload replaces its own file.
+create policy activity_photos_objects_update on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'activity-photos'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+  with check (
+    bucket_id = 'activity-photos'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
 create policy activity_photos_objects_delete on storage.objects
   for delete to authenticated
   using (
@@ -681,6 +693,10 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- A retried insert of an existing photo is left to ON CONFLICT DO NOTHING.
+  if exists (select 1 from public.activity_photos where id = new.id) then
+    return new;
+  end if;
   if new.storage_path !~ ('^' || new.user_id::text || '/' || new.activity_id::text
                           || '/[A-Za-z0-9_-]{1,64}\.jpg$') then
     raise exception 'photo path must be <user>/<activity>/<name>.jpg' using errcode = '22023';

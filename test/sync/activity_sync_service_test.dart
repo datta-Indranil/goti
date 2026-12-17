@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +50,26 @@ class FakeRemote implements SyncRemote {
 
   @override
   Future<void> deleteActivity(String activityId) async => calls.add('delete');
+
+  @override
+  Future<void> uploadPhoto(String path, Uint8List jpeg) async =>
+      calls.add('photo-file');
+
+  @override
+  Future<void> insertPhoto(Map<String, Object?> row) async =>
+      calls.add('photo-row');
+
+  @override
+  Future<void> deletePhoto(String photoId, String path) async =>
+      calls.add('photo-delete');
+
+  @override
+  Future<void> removePhotoObjects(List<String> paths) async =>
+      calls.add('photo-files-delete');
+
+  @override
+  Future<List<Map<String, dynamic>>> activityPhotos(String activityId) async =>
+      const [];
 
   final goals = <String, Map<String, Object?>>{};
   final deletedGoals = <String>[];

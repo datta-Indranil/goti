@@ -1,4 +1,7 @@
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show FileOptions, SupabaseClient;
 
 /// Position in an incremental pull: rows are read in `(updated_at, id)`
 /// order, so rows sharing a timestamp are never skipped. [updatedAt] is kept
@@ -64,6 +67,23 @@ abstract interface class SyncRemote {
 
   /// Soft delete (tombstone). Idempotent.
   Future<void> deleteRoute(String routeId, DateTime clientUpdatedAt);
+
+  // --- photos ----------------------------------------------------------------
+
+  /// Stores [jpeg] at [path] in the activity-photos bucket (replacing it).
+  Future<void> uploadPhoto(String path, Uint8List jpeg);
+
+  /// Adds the photo row; a row with the same id is left as it is.
+  Future<void> insertPhoto(Map<String, Object?> row);
+
+  /// Removes the row, then the stored file. Idempotent.
+  Future<void> deletePhoto(String photoId, String path);
+
+  /// Removes stored files (used before deleting their activity). Idempotent.
+  Future<void> removePhotoObjects(List<String> paths);
+
+  /// Photo rows of one of the user's activities, oldest first.
+  Future<List<Map<String, dynamic>>> activityPhotos(String activityId);
 
   // --- pull ------------------------------------------------------------------
 
@@ -179,6 +199,51 @@ class SupabaseSyncRemote implements SyncRemote {
   Future<void> upsertRoutePoints(List<Map<String, Object?>> rows) => _client
       .from('route_points')
       .upsert(rows, onConflict: 'route_id,seq', ignoreDuplicates: true);
+
+  static const photoBucket = 'activity-photos';
+
+  @override
+  Future<void> uploadPhoto(String path, Uint8List jpeg) async {
+    await _client.storage
+        .from(photoBucket)
+        .uploadBinary(
+          path,
+          jpeg,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: true,
+          ),
+        );
+  }
+
+  @override
+  Future<void> insertPhoto(Map<String, Object?> row) => _client
+      .from('activity_photos')
+      .upsert(row, onConflict: 'id', ignoreDuplicates: true);
+
+  @override
+  Future<void> deletePhoto(String photoId, String path) async {
+    await _client.from('activity_photos').delete().eq('id', photoId);
+    await _client.storage.from(photoBucket).remove([path]);
+  }
+
+  @override
+  Future<void> removePhotoObjects(List<String> paths) async {
+    for (var i = 0; i < paths.length; i += 100) {
+      await _client.storage
+          .from(photoBucket)
+          .remove(paths.skip(i).take(100).toList());
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> activityPhotos(String activityId) =>
+      _client
+          .from('activity_photos')
+          .select('id, storage_path, width, height, created_at')
+          .eq('activity_id', activityId)
+          .order('created_at')
+          .order('id');
 
   @override
   Future<void> deleteRoute(String routeId, DateTime clientUpdatedAt) => _client

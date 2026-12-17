@@ -36,6 +36,20 @@ void main() {
     await verifier.migrateAndValidate(db, 4);
   });
 
+  test('upgrading v4 → v5 produces exactly the v5 schema', () async {
+    final connection = await verifier.startAt(4);
+    final db = AppDatabase(connection);
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 5);
+  });
+
+  test('upgrading v2 straight to v5 works too', () async {
+    final connection = await verifier.startAt(2);
+    final db = AppDatabase(connection);
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 5);
+  });
+
   test('v2 → v3 keeps existing rides and their points', () async {
     final schema = await verifier.schemaAt(2);
     final old = v2.DatabaseAtV2(schema.newConnection());

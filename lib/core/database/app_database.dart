@@ -283,13 +283,50 @@ class ProcessedPoints extends Table {
   Set<Column> get primaryKey => {activityId, seq};
 }
 
+/// Photos added to a ride (schema v5). The picture itself is in
+/// [PhotoBlobs], already re-encoded without location or camera metadata.
+@DataClassName('LocalPhoto')
+class ActivityPhotos extends Table {
+  TextColumn get id => text()();
+  TextColumn get activityId =>
+      text().references(Activities, #id, onDelete: KeyAction.cascade)();
+  IntColumn get width => integer()();
+  IntColumn get height => integer()();
+  IntColumn get byteCount => integer().withDefault(const Constant(0))();
+
+  /// `<user>/<activity>/<id>.jpg` once uploaded (or when it came from the
+  /// server, in which case there may be no local copy).
+  TextColumn get storagePath => text().nullable()();
+
+  /// local_only | pending | synced
+  TextColumn get syncState =>
+      text().withDefault(const Constant('local_only'))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// Set when the user deletes it; the row goes once the server confirms.
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('PhotoBlobRow')
+class PhotoBlobs extends Table {
+  TextColumn get photoId =>
+      text().references(ActivityPhotos, #id, onDelete: KeyAction.cascade)();
+  BlobColumn get jpeg => blob()();
+
+  @override
+  Set<Column> get primaryKey => {photoId};
+}
+
 /// Outbox: work that must reach the server, written in the same transaction
 /// as the change it describes (schema v2).
 @DataClassName('SyncJobRow')
 class SyncQueue extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  /// activity | goal | route
+  /// activity | goal | route | photo
   TextColumn get entityType => text()();
   TextColumn get entityId => text()();
 
@@ -323,6 +360,8 @@ class SyncQueue extends Table {
     KeyValues,
     SavedRoutes,
     RoutePoints,
+    ActivityPhotos,
+    PhotoBlobs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -333,7 +372,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'goti'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -367,6 +406,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.createTable(savedRoutes);
         await m.createTable(routePoints);
+      }
+      if (from < 5) {
+        await m.createTable(activityPhotos);
+        await m.createTable(photoBlobs);
       }
     },
     beforeOpen: (details) async {

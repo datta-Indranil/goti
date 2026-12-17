@@ -285,6 +285,25 @@ select tests.throws(format($q$insert into public.activity_photos (activity_id, u
                               from generate_series(2, 11) g$q$,
                            tests.uid('ann'), tests.uid('ann')),
                     'P0413', 'at most 10 photos per activity');
+-- Fill up to 10, then a retried insert of an existing photo is still accepted.
+insert into public.activity_photos (id, activity_id, user_id, storage_path)
+select ('00000000-0000-7000-8000-0000000cf0' || lpad(g::text, 2, '0'))::uuid,
+       '00000000-0000-7000-8000-0000000c0003', tests.uid('ann'),
+       tests.uid('ann') || '/00000000-0000-7000-8000-0000000c0003/f' || g || '.jpg'
+from generate_series(1, 9) g;
+insert into public.activity_photos (id, activity_id, user_id, storage_path)
+values ('00000000-0000-7000-8000-0000000cf001', '00000000-0000-7000-8000-0000000c0003',
+        tests.uid('ann'), tests.uid('ann') || '/00000000-0000-7000-8000-0000000c0003/f1.jpg')
+on conflict (id) do nothing;
+select tests.eq((select count(*)::int from public.activity_photos
+                  where activity_id = '00000000-0000-7000-8000-0000000c0003'), 10,
+                'a retried insert at the limit is not refused or duplicated');
+update storage.objects set metadata = '{"replaced": true}'
+ where name = tests.uid('ann') || '/00000000-0000-7000-8000-0000000c0001/p1.jpg';
+select tests.eq((select metadata ->> 'replaced' from storage.objects
+                  where name = tests.uid('ann') || '/00000000-0000-7000-8000-0000000c0001/p1.jpg'),
+                'true', 'you can replace your own photo file (upload retry)');
+
 select tests.eq((select cardinality(photo_paths) from public.activity_cards(
                    array['00000000-0000-7000-8000-0000000c0001']::uuid[])), 1,
                 'cards list the photos');
@@ -298,6 +317,12 @@ select tests.eq((select count(*)::int from storage.objects
                 'a photo of a private ride cannot');
 select tests.eq((select count(*)::int from public.activity_photos), 1,
                 'nor can its row');
+update storage.objects set metadata = '{"hacked": true}'
+ where name like '%/p1.jpg';
+reset role;
+select tests.eq((select metadata ->> 'hacked' from storage.objects where name like '%/p1.jpg'),
+                null, 'nobody else can replace your photo file');
+set local role authenticated;
 
 reset role;
 rollback;

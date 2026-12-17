@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:goti/sync/sync_remote.dart';
 
 /// In-memory stand-in for the Supabase tables sync uses, with the same rules
@@ -11,6 +13,10 @@ class FakeServer implements SyncRemote {
   final goals = <String, Map<String, dynamic>>{};
   final routes = <String, Map<String, dynamic>>{};
   final routePointsById = <String, Map<int, Map<String, dynamic>>>{};
+
+  /// activity_photos rows by id, and stored files by path.
+  final photoRows = <String, Map<String, dynamic>>{};
+  final photoObjects = <String, Uint8List>{};
   var _tick = 0;
 
   /// When set, every call throws it (simulates being offline).
@@ -118,6 +124,9 @@ class FakeServer implements SyncRemote {
     a['updated_at'] = _stamp();
     pointsById.remove(activityId);
     stats.remove(activityId);
+    // Like public.delete_activity: rows go, stored files stay (the client
+    // removes those).
+    photoRows.removeWhere((_, r) => r['activity_id'] == activityId);
   }
 
   @override
@@ -174,6 +183,47 @@ class FakeServer implements SyncRemote {
       );
       byseq.putIfAbsent(r['seq']! as int, () => Map<String, dynamic>.of(r));
     }
+  }
+
+  @override
+  Future<void> uploadPhoto(String path, Uint8List jpeg) async {
+    _check();
+    photoObjects[path] = jpeg;
+  }
+
+  @override
+  Future<void> insertPhoto(Map<String, Object?> row) async {
+    _check();
+    final activity = activities[row['activity_id']];
+    if (activity == null) {
+      throw StateError('activity_photos FK: no activity ${row['activity_id']}');
+    }
+    photoRows.putIfAbsent(
+      row['id']! as String,
+      () => {...row, 'created_at': _stamp()},
+    );
+  }
+
+  @override
+  Future<void> deletePhoto(String photoId, String path) async {
+    _check();
+    photoRows.remove(photoId);
+    photoObjects.remove(path);
+  }
+
+  @override
+  Future<void> removePhotoObjects(List<String> paths) async {
+    _check();
+    paths.forEach(photoObjects.remove);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> activityPhotos(String activityId) async {
+    _check();
+    return [
+      for (final r in photoRows.values)
+        if (r['activity_id'] == activityId) Map<String, dynamic>.of(r),
+    ];
   }
 
   @override

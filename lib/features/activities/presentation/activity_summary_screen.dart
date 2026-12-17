@@ -26,6 +26,7 @@ import '../../data/presentation/data_screen.dart';
 import '../../record/presentation/route_map.dart';
 import '../../settings/application/settings_providers.dart';
 import 'activity_charts.dart';
+import 'activity_photos_section.dart';
 
 final activityProvider = StreamProvider.family<LocalActivity?, String>(
   (ref, id) => ref.watch(recordingRepositoryProvider).watchActivity(id),
@@ -218,6 +219,8 @@ class _Summary extends ConsumerWidget {
                 const SizedBox(height: GotiSpace.md),
                 ActivityEfforts(activityId: activity.id),
                 const SizedBox(height: GotiSpace.md),
+                ActivityPhotosSection(activity: activity),
+                const SizedBox(height: GotiSpace.lg),
                 _GpsQuality(activity: activity),
                 const SizedBox(height: GotiSpace.xl),
                 _DetailsForm(activity: activity),
