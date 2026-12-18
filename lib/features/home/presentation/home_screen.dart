@@ -39,6 +39,7 @@ class HomeScreen extends ConsumerWidget {
       const _WeeklySnapshotCard(),
       if (!wide) ...[
         const _RecordsSnapshot(),
+        const _AchievementsSnapshot(),
         const SizedBox(height: GotiSpace.xl),
         const _GoalsSnapshot(),
       ],
@@ -68,7 +69,11 @@ class HomeScreen extends ConsumerWidget {
                   flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_GoalsSnapshot(), _RecordsSnapshot()],
+                    children: [
+                      _GoalsSnapshot(),
+                      _RecordsSnapshot(),
+                      _AchievementsSnapshot(),
+                    ],
                   ),
                 ),
               ],
@@ -301,6 +306,54 @@ class _GoalsSnapshot extends ConsumerWidget {
               child: GoalProgressCard(progress: p, fmt: fmt),
             ),
       ],
+    );
+  }
+}
+
+/// The latest achievements; hidden until there are any.
+class _AchievementsSnapshot extends ConsumerWidget {
+  const _AchievementsSnapshot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final earned = ref.watch(achievementsProvider).value;
+    if (earned == null || earned.isEmpty) return const SizedBox.shrink();
+    final latest = [...earned]
+      ..sort((a, b) => b.ride.start.compareTo(a.ride.start));
+    return Padding(
+      padding: const EdgeInsets.only(top: GotiSpace.lg),
+      child: GotiCard(
+        onTap: () => context.go(Routes.records),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              'Achievements',
+              trailing: Text('${earned.length}', style: GotiText.label),
+            ),
+            const SizedBox(height: GotiSpace.sm),
+            for (final a in latest.take(3))
+              Padding(
+                padding: const EdgeInsets.only(top: GotiSpace.sm),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.emoji_events_outlined,
+                      color: GotiColors.accent,
+                      size: 20,
+                    ),
+                    const SizedBox(width: GotiSpace.md),
+                    Expanded(child: Text(a.def.title, style: GotiText.body)),
+                    Text(
+                      DateFormat('d MMM y').format(a.ride.start.toLocal()),
+                      style: GotiText.label,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

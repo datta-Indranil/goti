@@ -7,6 +7,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/units/units.dart';
 import '../../../gps/application/recorder_controller.dart';
+import '../../../gps/data/battery_restrictions.dart';
 import '../../../gps/domain/recording_state.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../shell/adaptive_shell.dart' show platformRecordsRides;
@@ -145,6 +146,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
                       'so far is safe — resume, finish or discard it.',
                 ),
               ),
+            if (!active) const _BatteryBanner(),
             Expanded(
               child: !active
                   ? const _ReadyView()
@@ -166,6 +168,62 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Before a ride on Android: battery optimisation can stop long recordings on
+/// some phones, so offer the settings screen that exempts GOTI.
+class _BatteryBanner extends ConsumerStatefulWidget {
+  const _BatteryBanner();
+
+  @override
+  ConsumerState<_BatteryBanner> createState() => _BatteryBannerState();
+}
+
+class _BatteryBannerState extends ConsumerState<_BatteryBanner>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the settings screen: check again.
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(batteryUnrestrictedProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(batteryUnrestrictedProvider).value != false) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        GotiSpace.lg,
+        GotiSpace.sm,
+        GotiSpace.lg,
+        0,
+      ),
+      child: InlineBanner(
+        icon: Icons.battery_alert_outlined,
+        tone: BannerTone.warning,
+        message:
+            'Battery saving can stop long rides on some phones. Let GOTI run '
+            'without battery restrictions.',
+        actionLabel: 'Settings',
+        onAction: () => ref.read(batteryRestrictionsProvider).openSettings(),
       ),
     );
   }

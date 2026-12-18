@@ -4,6 +4,7 @@ import 'package:goti/features/record/presentation/route_map.dart';
 import 'package:goti/features/settings/application/settings_providers.dart';
 import 'package:goti/features/settings/domain/user_preferences.dart';
 import 'package:goti/gps/application/recorder_controller.dart';
+import 'package:goti/gps/data/battery_restrictions.dart';
 import 'package:goti/gps/domain/recording_state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,14 +39,30 @@ class FakeRecorder extends RecorderController {
   Future<void> discard() async => calls.add('discard');
 }
 
+class FakeBattery implements BatteryRestrictions {
+  FakeBattery({this.unrestricted = true});
+
+  bool unrestricted;
+  int opened = 0;
+
+  @override
+  Future<bool> isUnrestricted() async => unrestricted;
+
+  @override
+  Future<void> openSettings() async => opened++;
+}
+
 void main() {
   late FakeRecorder recorder;
+  late FakeBattery battery;
 
   Future<void> pump(
     WidgetTester tester,
     RecorderState state, {
     bool supported = true,
+    bool batteryUnrestricted = true,
   }) async {
+    battery = FakeBattery(unrestricted: batteryUnrestricted);
     useSurface(tester, width: 420, height: 1000);
     recorder = FakeRecorder(state);
     await tester.pumpWidget(
@@ -53,6 +70,7 @@ void main() {
         RecordScreen(recordingSupported: supported),
         overrides: [
           recorderProvider.overrideWith(() => recorder),
+          batteryRestrictionsProvider.overrideWithValue(battery),
           preferencesProvider.overrideWith(
             (ref) =>
                 Stream.value(const UserPreferences(onboardingCompleted: true)),
@@ -76,6 +94,32 @@ void main() {
     );
     await tester.tap(find.byIcon(Icons.play_arrow_rounded));
     expect(recorder.calls, ['start']);
+  });
+
+  testWidgets('battery restrictions: explained before a ride, with Settings', (
+    tester,
+  ) async {
+    await pump(tester, const RecorderState(), batteryUnrestricted: false);
+    expect(
+      find.textContaining('Battery saving can stop long rides'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Settings'));
+    expect(battery.opened, 1);
+  });
+
+  testWidgets('no battery banner when unrestricted', (tester) async {
+    await pump(tester, const RecorderState());
+    expect(find.textContaining('Battery saving'), findsNothing);
+  });
+
+  testWidgets('no battery banner while recording', (tester) async {
+    await pump(
+      tester,
+      const RecorderState(phase: RecordingState.recording),
+      batteryUnrestricted: false,
+    );
+    expect(find.textContaining('Battery saving'), findsNothing);
   });
 
   testWidgets('recording: live numbers, GPS status and Pause', (tester) async {

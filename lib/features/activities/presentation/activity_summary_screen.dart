@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../analytics/application/analytics_providers.dart';
+import '../../../analytics/domain/achievements.dart';
 import '../../../community/application/community_providers.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/design/text_field.dart';
@@ -160,6 +162,7 @@ class _Summary extends ConsumerWidget {
                 const SizedBox(height: GotiSpace.xs),
                 Text(when, style: GotiText.label),
                 const SizedBox(height: GotiSpace.sm),
+                _EarnedOnThisRide(activityId: activity.id),
                 _SyncStatus(state: activity.syncState),
                 _CommunityLink(activity: activity),
                 if (activity.pointsState == 'remote')
@@ -228,6 +231,51 @@ class _Summary extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Achievements this ride earned (computed from all rides on this device).
+class _EarnedOnThisRide extends ConsumerWidget {
+  const _EarnedOnThisRide({required this.activityId});
+
+  final String activityId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final earned = [
+      for (final a
+          in ref.watch(achievementsProvider).value ??
+              const <EarnedAchievement>[])
+        if (a.ride.id == activityId) a,
+    ];
+    if (earned.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: GotiSpace.md),
+      child: Semantics(
+        container: true,
+        label:
+            'Achievements earned on this ride: '
+            '${earned.map((a) => a.def.title).join(', ')}',
+        excludeSemantics: true,
+        child: Wrap(
+          spacing: GotiSpace.sm,
+          runSpacing: GotiSpace.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text('New on this ride', style: GotiText.label),
+            for (final a in earned)
+              Chip(
+                avatar: const Icon(
+                  Icons.emoji_events_outlined,
+                  size: 18,
+                  color: GotiColors.accent,
+                ),
+                label: Text(a.def.title),
+              ),
+          ],
+        ),
       ),
     );
   }
