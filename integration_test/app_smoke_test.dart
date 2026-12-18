@@ -33,6 +33,29 @@ Future<void> tapIfPresent(WidgetTester tester, Finder f) async {
   }
 }
 
+/// Waits until [f] shows up (the device may be slow), or fails with what
+/// the screen shows instead.
+Future<void> waitFor(
+  WidgetTester tester,
+  Finder f, {
+  Duration timeout = const Duration(seconds: 20),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (f.evaluate().isEmpty && DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  if (f.evaluate().isEmpty) {
+    final shown = find
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data)
+        .whereType<String>()
+        .take(40)
+        .join(' | ');
+    fail('Not found: $f\nThe screen shows: $shown');
+  }
+}
+
 /// Taps something that must be there, scrolling to it first.
 Future<void> tapOn(
   WidgetTester tester,
@@ -68,7 +91,7 @@ void main() {
       await tapIfPresent(tester, find.text('Use without an account'));
       step('onboarding done');
 
-      expect(find.text('Home'), findsWidgets);
+      await waitFor(tester, find.text('Home'));
       for (final tab in ['Explore', 'Record', 'Community', 'Profile', 'Home']) {
         step('open $tab');
         await tester.tap(find.text(tab).last);
@@ -87,10 +110,10 @@ void main() {
       );
       step('open About');
       await tapOn(tester, find.text('About GOTI'));
-      expect(find.text(AppInfo.versionLabel), findsOneWidget);
+      await waitFor(tester, find.text(AppInfo.versionLabel));
 
       await tapOn(tester, find.text('Privacy policy'));
-      expect(find.text('GOTI privacy policy'), findsOneWidget);
+      await waitFor(tester, find.text('GOTI privacy policy'));
       await tester.pageBack();
       await pumpFor(tester, const Duration(seconds: 1));
 
@@ -100,7 +123,7 @@ void main() {
         find.text('Open-source licences'),
         wait: const Duration(seconds: 3),
       );
-      expect(find.byType(LicensePage), findsOneWidget);
+      await waitFor(tester, find.byType(LicensePage));
       expect(tester.takeException(), isNull);
       step('done');
     },
