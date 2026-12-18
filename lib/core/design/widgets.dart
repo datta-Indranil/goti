@@ -199,7 +199,7 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.symmetric(vertical: GotiSpace.xl),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -227,6 +227,14 @@ class EmptyState extends StatelessWidget {
           ],
         ],
       ),
+    );
+    // Given a fixed height (a whole screen), scroll when the text doesn't fit
+    // (small phones, large text). Inside a list the height is unbounded and the
+    // list scrolls, so no nested scroll view is added there.
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.hasBoundedHeight
+          ? SingleChildScrollView(child: content)
+          : content,
     );
   }
 }
@@ -285,7 +293,8 @@ class InlineBanner extends StatelessWidget {
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
+                // Keeps the 48 dp tap target (quality sweep).
+                minimumSize: const Size(48, 48),
                 padding: const EdgeInsets.symmetric(horizontal: GotiSpace.sm),
               ),
               child: Text(actionLabel!),

@@ -269,10 +269,12 @@ class _Header extends ConsumerWidget {
               ],
               if (!card.isMe) ...[
                 const SizedBox(height: GotiSpace.md),
-                Row(
+                Wrap(
+                  spacing: GotiSpace.md,
+                  runSpacing: GotiSpace.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     FollowButton(person: p, state: card.iFollow),
-                    const SizedBox(width: GotiSpace.md),
                     if (card.followsMe == FollowState.accepted)
                       const Text('Follows you', style: GotiText.label),
                   ],
@@ -397,22 +399,38 @@ class _FollowRow extends ConsumerWidget {
 
     Widget? trailing;
     if (mine && kind == FollowListKind.followers && pending) {
-      trailing = Row(
-        mainAxisSize: MainAxisSize.min,
+      // Buttons go under the name, so they fit on narrow screens and with
+      // large text.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextButton(
-            onPressed: () async {
-              final f = await actions.removeFollower(p.id);
-              if (context.mounted) showFailure(context, f);
-            },
-            child: const Text('Decline'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final f = await actions.approve(p.id);
-              if (context.mounted) showFailure(context, f);
-            },
-            child: const Text('Approve'),
+          PersonTile(person: p, subtitle: 'Wants to follow you'),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: 72,
+              end: GotiSpace.lg,
+              bottom: GotiSpace.sm,
+            ),
+            child: Wrap(
+              spacing: GotiSpace.sm,
+              runSpacing: GotiSpace.xs,
+              children: [
+                FilledButton(
+                  onPressed: () async {
+                    final f = await actions.approve(p.id);
+                    if (context.mounted) showFailure(context, f);
+                  },
+                  child: const Text('Approve'),
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    final f = await actions.removeFollower(p.id);
+                    if (context.mounted) showFailure(context, f);
+                  },
+                  child: const Text('Decline'),
+                ),
+              ],
+            ),
           ),
         ],
       );

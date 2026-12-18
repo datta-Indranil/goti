@@ -412,7 +412,7 @@ void main() {
       expect(find.text('Wants to follow you'), findsNWidgets(2));
       await tester.tap(find.widgetWithText(FilledButton, 'Approve').first);
       await settle(tester);
-      await tester.tap(find.widgetWithText(TextButton, 'Decline').first);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Decline').first);
       await settle(tester);
       expect(server.follows.values, [FollowState.accepted]);
       expect(find.text('Wants to follow you'), findsNothing);

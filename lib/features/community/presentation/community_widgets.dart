@@ -351,25 +351,46 @@ class ActivityFeedCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              GestureDetector(
-                onTap: () => context.push(Routes.athlete(c.author.id)),
-                child: PersonAvatar(person: c.author, size: 36),
-              ),
-              const SizedBox(width: GotiSpace.md),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c.author.label,
-                      style: GotiText.body.copyWith(
-                        fontWeight: FontWeight.w600,
+                child: Semantics(
+                  button: true,
+                  label:
+                      '${c.author.label}, ${socialTimeOf(ref, c.startTime)}. '
+                      'Open profile',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () => context.push(Routes.athlete(c.author.id)),
+                    borderRadius: BorderRadius.circular(GotiRadius.sm),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(
+                        children: [
+                          PersonAvatar(person: c.author, size: 36),
+                          const SizedBox(width: GotiSpace.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  c.author.label,
+                                  style: GotiText.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  socialTimeOf(ref, c.startTime),
+                                  style: GotiText.label,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    Text(socialTimeOf(ref, c.startTime), style: GotiText.label),
-                  ],
+                  ),
                 ),
               ),
               Tooltip(

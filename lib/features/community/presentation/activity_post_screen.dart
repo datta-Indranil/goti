@@ -438,11 +438,21 @@ class _CommentTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: () => context.push(Routes.athlete(c.author.id)),
-            child: PersonAvatar(person: c.author, size: 32),
+          // 48 dp target around the 32 dp photo.
+          Semantics(
+            button: true,
+            label: 'Open ${c.author.label}\'s profile',
+            excludeSemantics: true,
+            child: InkResponse(
+              onTap: () => context.push(Routes.athlete(c.author.id)),
+              radius: 24,
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(child: PersonAvatar(person: c.author, size: 32)),
+              ),
+            ),
           ),
-          const SizedBox(width: GotiSpace.md),
+          const SizedBox(width: GotiSpace.xs),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
