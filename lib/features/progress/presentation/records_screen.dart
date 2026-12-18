@@ -116,6 +116,11 @@ class _Efforts extends StatelessWidget {
               value: effortTime(e.effort.elapsedMs),
               detail: '${fmt.speed(e.effort.speedMps)}',
               ride: e.ride,
+              history:
+                  records.history[RecordKey.effort(e.effort.distanceM)] ??
+                  const [],
+              format: (ms) => effortTime(ms.round()),
+              lowerIsBetter: true,
             ),
           if (next.isNotEmpty)
             Padding(
@@ -160,12 +165,16 @@ class _Bests extends StatelessWidget {
               label: 'Longest ride',
               value: '${fmt.distance(ride.distanceM)}',
               ride: ride,
+              history: r.history[RecordKey.longest] ?? const [],
+              format: (m) => '${fmt.distance(m)}',
             ),
           if (r.biggestClimb case final ride?)
             _RecordRow(
               label: 'Biggest climb',
               value: '${fmt.elevation(ride.elevationGainM)}',
               ride: ride,
+              history: r.history[RecordKey.climb] ?? const [],
+              format: (m) => '${fmt.elevation(m)}',
             ),
           if (r.fastestAverage case final ride?)
             _RecordRow(
@@ -173,18 +182,26 @@ class _Bests extends StatelessWidget {
               value: '${fmt.speed(ride.averageSpeedMps)}',
               detail: 'rides of 5 km or more',
               ride: ride,
+              history: r.history[RecordKey.speed] ?? const [],
+              format: (v) => '${fmt.speed(v)}',
             ),
           if (r.bestMonth case final m?)
             _RecordRow(
               label: 'Biggest month',
               value: '${fmt.distance(m.distanceM)}',
               detail: DateFormat.yMMMM().format(m.start),
+              history: r.history[RecordKey.month] ?? const [],
+              format: (v) => '${fmt.distance(v)}',
+              dateFormat: DateFormat.yMMMM(),
             ),
           if (r.bestYear case final y?)
             _RecordRow(
               label: 'Biggest year',
               value: '${fmt.distance(y.distanceM)}',
               detail: DateFormat.y().format(y.start),
+              history: r.history[RecordKey.year] ?? const [],
+              format: (v) => '${fmt.distance(v)}',
+              dateFormat: DateFormat.y(),
             ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: GotiSpace.lg),
@@ -228,12 +245,25 @@ class _RecordRow extends StatelessWidget {
     required this.value,
     this.detail,
     this.ride,
+    this.history = const [],
+    this.format,
+    this.lowerIsBetter = false,
+    this.dateFormat,
   });
 
   final String label;
   final String value;
   final String? detail;
   final RideFacts? ride;
+
+  /// How the record improved, oldest first (last = this record).
+  final List<RecordStep> history;
+  final String Function(double)? format;
+  final bool lowerIsBetter;
+  final DateFormat? dateFormat;
+
+  String _when(RecordStep s) =>
+      (dateFormat ?? DateFormat.yMMMd()).format(s.start.toLocal());
 
   @override
   Widget build(BuildContext context) {
@@ -243,9 +273,14 @@ class _RecordRow extends StatelessWidget {
       if (r != null)
         '${r.title} · ${DateFormat.yMMMd().format(r.start.toLocal())}',
     ].join(' · ');
-    return Semantics(
+    final fmt = format;
+    final previous = history.length >= 2 ? history[history.length - 2] : null;
+    final prevText = previous == null || fmt == null
+        ? null
+        : 'Previous: ${fmt(previous.value)} · ${_when(previous)}';
+    final row = Semantics(
       button: r != null,
-      label: '$label: $value. $sub',
+      label: '$label: $value. $sub${prevText == null ? '' : '. $prevText'}',
       excludeSemantics: true,
       child: InkWell(
         onTap: r == null ? null : () => context.push(Routes.activity(r.id)),
@@ -268,6 +303,13 @@ class _RecordRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                    if (prevText != null)
+                      Text(
+                        prevText,
+                        style: GotiText.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                   ],
                 ),
               ),
@@ -285,6 +327,24 @@ class _RecordRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (history.length < 2 || fmt == null) return row;
+    return Row(
+      children: [
+        Expanded(child: row),
+        IconButton(
+          tooltip: 'How this record improved',
+          icon: const Icon(Icons.timeline, color: GotiColors.textSecondary),
+          onPressed: () => _showRecordHistory(
+            context,
+            title: label,
+            steps: history,
+            format: fmt,
+            lowerIsBetter: lowerIsBetter,
+            when: _when,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -414,3 +474,70 @@ class _AchievementTile extends StatelessWidget {
     );
   }
 }
+
+/// Every time the record was beaten, newest first, with the improvement.
+Future<void> _showRecordHistory(
+  BuildContext context, {
+  required String title,
+  required List<RecordStep> steps,
+  required String Function(double) format,
+  required bool lowerIsBetter,
+  required String Function(RecordStep) when,
+}) {
+  final newest = steps.reversed.toList();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(GotiSpace.lg),
+          children: [
+            Text(title, style: GotiText.title),
+            Text(
+              'Set ${steps.length} times. Newest first.',
+              style: GotiText.label,
+            ),
+            const SizedBox(height: GotiSpace.md),
+            for (final (i, s) in newest.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  i == 0 ? Icons.emoji_events : Icons.emoji_events_outlined,
+                  color: i == 0 ? GotiColors.accent : GotiColors.textSecondary,
+                ),
+                title: Text(format(s.value)),
+                subtitle: Text(
+                  [when(s), if (s.ride != null) s.ride!.title].join(' · '),
+                ),
+                trailing: i + 1 < newest.length
+                    ? Text(
+                        _improvement(
+                          s.value,
+                          newest[i + 1].value,
+                          format,
+                          lowerIsBetter,
+                        ),
+                        style: GotiText.label.copyWith(
+                          color: GotiColors.success,
+                        ),
+                      )
+                    : const Text('First', style: GotiText.label),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+String _improvement(
+  double now,
+  double before,
+  String Function(double) format,
+  bool lowerIsBetter,
+) => lowerIsBetter ? '−${format(before - now)}' : '+${format(now - before)}';
