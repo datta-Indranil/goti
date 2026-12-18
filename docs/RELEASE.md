@@ -97,6 +97,8 @@ flutter symbolize -i stacktrace.txt -d symbols/android/app.android-arm64.symbols
 
 ## 4. Local release builds (without CI)
 
+Android release builds need **JDK 21**: the Android lint that runs during a release build crashes on JDK 17 (`NoSuchMethodError: List.removeLast()`, found in the first CI release run). Debug builds work on 17.
+
 ```bash
 cp env/env.example.json env/release.json   # fill in, then:
 dart run tool/check_release_config.dart env/release.json --store

@@ -113,7 +113,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -247,7 +247,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -255,6 +255,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart run build_runner build
+      # Build once before the emulator starts: native assets (MapLibre) are
+      # downloaded here, outside the emulator step, where the first run's
+      # download was refused. The test build below reuses them.
+      - run: flutter build apk --debug --target-platform android-x64
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
