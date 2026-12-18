@@ -85,3 +85,19 @@ String? resolveRedirect(AppGate? gate, String location) {
   }
   return null;
 }
+
+/// True when this change makes the user a guest ("Use without an account").
+///
+/// Guests may stay on the auth screens (to sign in later), so
+/// [resolveRedirect] alone leaves them on Sign in, and navigating Home right
+/// after saving the choice loses a race with the preferences stream. The
+/// router therefore sends them Home when the gate itself changes. Found by
+/// the emulator smoke test.
+bool becameGuest(AppGate? previous, AppGate? next) =>
+    previous != null &&
+    next != null &&
+    next.onboardingCompleted &&
+    !previous.hasAppAccess &&
+    next.hasAppAccess &&
+    next.guestMode &&
+    !next.signedIn;

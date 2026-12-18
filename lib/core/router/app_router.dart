@@ -50,13 +50,13 @@ final appGateProvider = Provider<AppGate?>((ref) {
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<AppGate?>(null);
-  ref.listen<AppGate?>(
-    appGateProvider,
-    (_, next) => refresh.value = next,
-    fireImmediately: true,
-  );
+  late final GoRouter router;
+  ref.listen<AppGate?>(appGateProvider, (previous, next) {
+    refresh.value = next;
+    if (becameGuest(previous, next)) router.go(Routes.home);
+  }, fireImmediately: true);
 
-  final router = GoRouter(
+  router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: refresh,
     redirect: (context, state) =>

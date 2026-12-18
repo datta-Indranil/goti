@@ -68,14 +68,19 @@ Future<void> loadRealFonts() async {
 }
 
 /// Seeds a guest-mode database with rides recorded from the GPS fixtures.
-Future<AppDatabase> seedFullApp({bool withRides = true}) async {
+/// With [guest] false, onboarding is done but no way in is chosen yet, so
+/// the app opens on Sign in.
+Future<AppDatabase> seedFullApp({
+  bool withRides = true,
+  bool guest = true,
+}) async {
   final db = openTestDatabase();
   await db
       .update(db.localSettings)
       .write(
-        const LocalSettingsCompanion(
-          onboardingCompleted: Value(true),
-          guestMode: Value(true),
+        LocalSettingsCompanion(
+          onboardingCompleted: const Value(true),
+          guestMode: Value(guest),
         ),
       );
   if (!withRides) return db;
@@ -311,6 +316,7 @@ Future<ProviderContainer> pumpFullApp(
   required Size size,
   double ratio = 2,
   bool withRides = true,
+  bool guest = true,
   bool community = false,
   Key? boundaryKey,
   Future<void> Function(WidgetTester, ProviderContainer)? before,
@@ -319,7 +325,9 @@ Future<ProviderContainer> pumpFullApp(
   tester.view.devicePixelRatio = ratio;
   addTearDown(tester.view.reset);
 
-  final db = (await tester.runAsync(() => seedFullApp(withRides: withRides)))!;
+  final db = (await tester.runAsync(
+    () => seedFullApp(withRides: withRides, guest: guest),
+  ))!;
   addTearDown(db.close);
   final fake = community
       ? await tester.runAsync(() => seedCommunity(db))

@@ -1,9 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:goti/core/design/theme.dart';
 import 'package:goti/core/errors/app_failure.dart';
-import 'package:goti/core/router/app_gate.dart';
 import 'package:goti/features/auth/application/auth_providers.dart';
 import 'package:goti/features/auth/data/auth_repository.dart';
 import 'package:goti/features/auth/presentation/sign_in_screen.dart';
@@ -50,45 +46,11 @@ void main() {
       find.widgetWithText(FilledButton, 'Sign in'),
     );
     expect(signIn.onPressed, isNull, reason: 'no fake working buttons');
-    // Tapping it is tested with a router below.
-    expect(find.text('Use without an account'), findsOneWidget);
-  });
-
-  testWidgets('"Use without an account" goes to Home', (tester) async {
-    useSurface(tester);
-    final router = GoRouter(
-      initialLocation: Routes.signIn,
-      routes: [
-        GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
-        GoRoute(path: Routes.home, builder: (_, _) => const Text('HOME PAGE')),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authRepositoryProvider.overrideWithValue(
-            const UnavailableAuthRepository(),
-          ),
-          settingsRepositoryProvider.overrideWithValue(settings),
-          preferencesProvider.overrideWith(
-            (ref) =>
-                Stream.value(const UserPreferences(onboardingCompleted: true)),
-          ),
-        ],
-        child: MaterialApp.router(
-          theme: buildGotiTheme(),
-          routerConfig: router,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Use without an account'));
     await tester.tap(find.text('Use without an account'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     verify(() => settings.setGuestMode(true)).called(1);
-    expect(find.text('HOME PAGE'), findsOneWidget);
   });
 
   testWidgets('validates input, then signs in with trimmed email', (

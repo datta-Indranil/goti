@@ -43,14 +43,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
     );
   }
 
-  // Guests may stay on the auth screens (to sign in later), so the router
-  // doesn't move them on: go Home here. Without this, a first-time user who
-  // tapped "Use without an account" stayed on Sign in (found by the emulator
-  // smoke test).
-  Future<void> _continueAsGuest() async {
-    await ref.read(settingsRepositoryProvider).setGuestMode(true);
-    if (mounted) context.go(Routes.home);
-  }
+  Future<void> _continueAsGuest() =>
+      ref.read(settingsRepositoryProvider).setGuestMode(true);
 
   @override
   Widget build(BuildContext context) {

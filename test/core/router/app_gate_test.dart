@@ -48,4 +48,20 @@ void main() {
     expect(resolveRedirect(g, '${Routes.resetPassword}?email=a@b.co'), isNull);
     expect(resolveRedirect(g, Routes.editProfile), isNull);
   });
+
+  test('choosing guest mode is detected once, and only then', () {
+    final before = gate();
+    final guest = gate(guest: true);
+    expect(becameGuest(before, guest), isTrue);
+    // Loading, unchanged, already a guest, or signing in instead: no.
+    expect(becameGuest(null, guest), isFalse);
+    expect(becameGuest(before, null), isFalse);
+    expect(becameGuest(guest, guest), isFalse);
+    expect(becameGuest(before, gate(signedIn: true)), isFalse);
+    expect(becameGuest(gate(signedIn: true), gate(guest: true)), isFalse);
+    expect(
+      becameGuest(gate(onboarded: false), gate(onboarded: false, guest: true)),
+      isFalse,
+    );
+  });
 }
