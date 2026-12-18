@@ -270,8 +270,9 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          # On failure, print the device's recent warnings and errors too.
-          script: flutter test integration_test/app_smoke_test.dart -d emulator-5554 || { adb logcat -d -t 400 '*:W' | tail -250; exit 1; }
+          # Stop after 10 minutes, and on failure print the app's own log
+          # lines (the test's "smoke:" progress) and the device's errors.
+          script: timeout 600 flutter test integration_test/app_smoke_test.dart -d emulator-5554 || { adb logcat -d -v time flutter:I '*:E' | tail -300; exit 1; }
 
   draft-release:
     name: Draft GitHub release
