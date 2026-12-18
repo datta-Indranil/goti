@@ -1,0 +1,288 @@
+# Release candidates for Android, iOS, macOS and Windows (docs/RELEASE.md).
+#
+# Runs every CI check first, then builds release versions with the
+# configuration from repository variables, checked by
+# tool/check_release_config.dart. Nothing is published: on a version tag the
+# files go into a DRAFT GitHub release; otherwise they are workflow artifacts.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables):
+#   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, TILE_STYLE_URL, ROUTING_PROVIDER,
+#   ROUTING_BASE_URL, OFFLINE_MAP_DOWNLOADS, PRIVACY_CONTACT
+# Secrets (only for builds the stores accept):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+#   ANDROID_KEY_PASSWORD
+name: Release candidate
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      store:
+        description: "Store build: require the upload key, a backend and a privacy contact"
+        type: boolean
+        default: false
+      device_smoke:
+        description: "Also run the smoke test on an Android emulator"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.50.3
+  # Tags are store candidates; manual runs decide with the input.
+  STORE_BUILD: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.store == true }}
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  prepare:
+    name: Version and configuration
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Version from pubspec.yaml (must match the tag)
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //')
+          NAME=${VERSION%%+*}
+          echo "version=$NAME" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF#refs/tags/v}" != "$NAME" ]]; then
+            echo "::error::Tag ${GITHUB_REF#refs/tags/} doesn't match pubspec version $NAME"
+            exit 1
+          fi
+      - name: Write env/release.json from repository variables
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          TILE_STYLE_URL: ${{ vars.TILE_STYLE_URL }}
+          ROUTING_PROVIDER: ${{ vars.ROUTING_PROVIDER }}
+          ROUTING_BASE_URL: ${{ vars.ROUTING_BASE_URL }}
+          OFFLINE_MAP_DOWNLOADS: ${{ vars.OFFLINE_MAP_DOWNLOADS }}
+          PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          env = os.environ.get
+          config = {
+              "SUPABASE_URL": env("SUPABASE_URL", ""),
+              "SUPABASE_PUBLISHABLE_KEY": env("SUPABASE_PUBLISHABLE_KEY", ""),
+              "TILE_STYLE_URL": env("TILE_STYLE_URL") or "https://tiles.openfreemap.org/styles/liberty",
+              "ROUTING_PROVIDER": env("ROUTING_PROVIDER") or "goti",
+              "ROUTING_BASE_URL": env("ROUTING_BASE_URL", ""),
+              "OFFLINE_MAP_DOWNLOADS": (env("OFFLINE_MAP_DOWNLOADS") or "false") == "true",
+              "PRIVACY_CONTACT": env("PRIVACY_CONTACT", ""),
+          }
+          json.dump(config, open("env/release.json", "w"), indent=2)
+          PY
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Check the configuration (same rules as the app)
+        run: dart run tool/check_release_config.dart env/release.json ${{ env.STORE_BUILD == 'true' && '--store' || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-config
+          path: env/release.json
+          retention-days: 1
+
+  android:
+    name: Android (APK + App Bundle)
+    needs: [checks, prepare]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-config
+          path: env
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build
+      - name: Upload key (from secrets, if set)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            {
+              echo "GOTI_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks"
+              echo "GOTI_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "GOTI_KEY_ALIAS=$KEY_ALIAS"
+              echo "GOTI_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "SIGNING=upload" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No upload key secrets: the APK is signed with a debug key (for testing only)."
+            echo "SIGNING=test" >> "$GITHUB_ENV"
+          fi
+          if [[ "$STORE_BUILD" == "true" ]]; then
+            echo "GOTI_REQUIRE_RELEASE_SIGNING=true" >> "$GITHUB_ENV"
+          fi
+      - name: Build
+        run: |
+          flutter build apk --release --dart-define-from-file=env/release.json \
+            --obfuscate --split-debug-info=build/symbols/android
+          flutter build appbundle --release --dart-define-from-file=env/release.json \
+            --obfuscate --split-debug-info=build/symbols/android
+      - name: Show the signing certificate
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | head -5
+      - name: Collect files
+        run: |
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk "out/goti-$VERSION-android-$SIGNING-signed.apk"
+          if [[ "$SIGNING" == "upload" ]]; then
+            cp build/app/outputs/bundle/release/app-release.aab "out/goti-$VERSION-android.aab"
+          fi
+          (cd build/symbols && zip -qr "../../out/goti-$VERSION-android-symbols.zip" android)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goti-android
+          path: out/*
+          retention-days: 30
+
+  windows:
+    name: Windows (x64)
+    needs: [checks, prepare]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-config
+          path: env
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build
+      - run: flutter build windows --release --dart-define-from-file=env/release.json
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "out/goti-$env:VERSION-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goti-windows
+          path: out/*
+          retention-days: 30
+
+  apple:
+    name: macOS + iOS (unsigned)
+    needs: [checks, prepare]
+    runs-on: macos-15
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-config
+          path: env
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build
+      - run: flutter build macos --release --dart-define-from-file=env/release.json
+      - run: flutter build ios --release --no-codesign --dart-define-from-file=env/release.json
+      - name: Collect files
+        run: |
+          mkdir -p out
+          ditto -c -k --keepParent build/macos/Build/Products/Release/GOTI.app "out/goti-$VERSION-macos-unsigned.zip"
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "out/goti-$VERSION-ios-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goti-apple
+          path: out/*
+          retention-days: 30
+
+  android-device-smoke:
+    name: Smoke test on an Android emulator
+    if: inputs.device_smoke == true
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: flutter test integration_test/app_smoke_test.dart -d emulator-5554
+
+  draft-release:
+    name: Draft GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [prepare, android, windows, apple]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: goti-*
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: (cd out && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Create the draft (not published)
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* --draft \
+            --title "GOTI $VERSION" \
+            --notes-file <(sed -n "/^## $VERSION/,/^## /p" CHANGELOG.md | sed '$d')
