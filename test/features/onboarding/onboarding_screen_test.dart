@@ -44,4 +44,29 @@ void main() {
 
     verify(() => settings.completeOnboarding(DistanceUnit.metric)).called(1);
   });
+
+  testWidgets('Next works with "remove animations" turned on', (tester) async {
+    // Found on the Android emulator, which runs with animations off: a page
+    // animation of zero length threw instead of moving on.
+    useSurface(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final settings = _MockSettings();
+    when(() => settings.completeOnboarding(any())).thenAnswer((_) async {});
+
+    await tester.pumpWidget(
+      harness(
+        const OnboardingScreen(),
+        overrides: [settingsRepositoryProvider.overrideWithValue(settings)],
+      ),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Your rides stay on your device first'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pump();
+    expect(find.text('Choose your units'), findsOneWidget);
+  });
 }

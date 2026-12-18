@@ -39,12 +39,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _next() async {
     if (_page < _pageCount - 1) {
-      await _pages.nextPage(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : GotiMotion.normal,
-        curve: Curves.easeOutCubic,
-      );
+      // With "remove animations" on, jump: an animation of zero length is
+      // an error (found by the emulator smoke test, which turns them off).
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _pages.jumpToPage(_page + 1);
+      } else {
+        await _pages.nextPage(
+          duration: GotiMotion.normal,
+          curve: Curves.easeOutCubic,
+        );
+      }
       return;
     }
     setState(() => _saving = true);
