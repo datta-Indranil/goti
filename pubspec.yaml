@@ -1,7 +1,7 @@
 name: goti
 description: GOTI (গতি) — a free-first, privacy-first, offline-first cycling tracker.
 publish_to: 'none'
-version: 0.5.0+5
+version: 0.6.0+6
 
 environment:
   sdk: ^3.13.0
@@ -51,6 +51,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Shown in About › Open-source licences (the OFL asks for it).
+    - assets/fonts/OFL.txt
+    # About › Privacy policy (also the source of docs/PRIVACY_POLICY.md).
+    - assets/legal/privacy_policy.md
   fonts:
     - family: Inter
       fonts:

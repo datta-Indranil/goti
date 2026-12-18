@@ -14,6 +14,7 @@ import '../../../core/router/app_gate.dart';
 import '../../../core/units/units.dart';
 import '../../../core/validation/validators.dart';
 import '../../../community/application/community_providers.dart';
+import '../../../core/app_info.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../community/presentation/privacy_screens.dart' show RebuildBanner;
 import '../application/settings_providers.dart';
@@ -188,12 +189,14 @@ class SettingsScreen extends ConsumerWidget {
                     onTap: () => context.go(Routes.signIn),
                   ),
                 const _Group('About'),
-                const ListTile(
-                  title: Text('GOTI (গতি)'),
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: const Text('About GOTI'),
                   subtitle: Text(
-                    'Version 0.5.0 · Phase 5 build\n'
-                    'Map data © OpenStreetMap contributors',
+                    '${AppInfo.versionLabel} · privacy policy, licences',
                   ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go(Routes.about),
                 ),
               ],
             ),

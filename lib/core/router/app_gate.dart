@@ -26,6 +26,8 @@ abstract final class Routes {
   static const syncIssues = '/profile/settings/sync';
   static const privacyZones = '/profile/settings/privacy-zones';
   static const blockedPeople = '/profile/settings/blocked';
+  static const about = '/profile/settings/about';
+  static const privacyPolicy = '/profile/settings/about/privacy';
   static const history = '/profile/activities';
   static const analytics = '/profile/analytics';
   static const records = '/profile/records';

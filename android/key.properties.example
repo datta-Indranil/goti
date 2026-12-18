@@ -1,0 +1,6 @@
+# Copy to android/key.properties (git-ignored) to sign release builds locally.
+# Paths are relative to android/app. See docs/RELEASE.md for creating the key.
+storeFile=../../upload-keystore.jks
+storePassword=change-me
+keyAlias=upload
+keyPassword=change-me

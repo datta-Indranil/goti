@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/database/app_database.dart';
+import 'core/licenses.dart';
 import 'core/platform/secure_session_storage.dart';
 import 'core/providers.dart';
 
@@ -14,6 +15,7 @@ final _log = Logger('bootstrap');
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerGotiLicenses();
 
   Logger.root.level = kReleaseMode ? Level.WARNING : Level.FINE;
   Logger.root.onRecord.listen((r) {

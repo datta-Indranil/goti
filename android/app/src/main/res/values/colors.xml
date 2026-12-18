@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GOTI background (lib/core/design/tokens.dart, GotiColors.bg). -->
+    <color name="goti_background">#101010</color>
+</resources>

@@ -32,6 +32,7 @@ class AppConfig {
     this.routingProvider = RoutingProviderKind.goti,
     this.routingBaseUrl = '',
     this.offlineMapDownloads = false,
+    this.privacyContact = '',
   });
 
   factory AppConfig.fromEnvironment() => AppConfig(
@@ -48,6 +49,7 @@ class AppConfig {
     ),
     routingBaseUrl: const String.fromEnvironment('ROUTING_BASE_URL'),
     offlineMapDownloads: const bool.fromEnvironment('OFFLINE_MAP_DOWNLOADS'),
+    privacyContact: const String.fromEnvironment('PRIVACY_CONTACT'),
   );
 
   final String supabaseUrl;
@@ -63,6 +65,11 @@ class AppConfig {
   /// offline downloads in ways the map SDK can't guarantee (see
   /// MAPS_ROUTING_AND_COSTS.md §1a). Turn on for self-hosted tiles.
   final bool offlineMapDownloads;
+
+  /// Who runs this GOTI service and how to reach them about privacy (an email
+  /// address or web page). Shown in the privacy policy; required for store
+  /// builds by the release workflow.
+  final String privacyContact;
 
   /// True when both Supabase values are present. Without them GOTI runs in
   /// guest (local-only) mode.

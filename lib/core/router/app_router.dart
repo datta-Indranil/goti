@@ -16,6 +16,7 @@ import '../../features/community/presentation/notifications_screen.dart';
 import '../../features/community/presentation/privacy_screens.dart';
 import '../../features/community/presentation/search_screen.dart';
 import '../../features/data/presentation/data_screen.dart';
+import '../../features/settings/presentation/about_screen.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/explore/presentation/route_detail_screen.dart';
 import '../../features/explore/presentation/route_planner_screen.dart';
@@ -210,6 +211,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                         path: 'blocked',
                         builder: (context, state) =>
                             const BlockedPeopleScreen(),
+                      ),
+                      GoRoute(
+                        path: 'about',
+                        builder: (context, state) => const AboutScreen(),
+                        routes: [
+                          GoRoute(
+                            path: 'privacy',
+                            builder: (context, state) =>
+                                const PrivacyPolicyScreen(),
+                          ),
+                        ],
                       ),
                     ],
                   ),
