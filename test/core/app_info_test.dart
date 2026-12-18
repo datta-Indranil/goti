@@ -12,6 +12,16 @@ void main() {
     expect(line, 'version: ${AppInfo.version}+${AppInfo.build}');
   });
 
+  test('CHANGELOG has a section for this version (release notes)', () {
+    final headings = File('CHANGELOG.md')
+        .readAsLinesSync()
+        .where((l) => l.startsWith('## '))
+        .toList();
+    expect(headings, isNotEmpty);
+    // Newest first, and the heading the release workflow looks for.
+    expect(headings.first, startsWith('## ${AppInfo.version} '));
+  });
+
   test('the env template lists every key the app reads', () {
     final keys = (jsonDecode(
       File('env/env.example.json').readAsStringSync(),

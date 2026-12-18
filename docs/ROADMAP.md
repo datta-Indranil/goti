@@ -108,6 +108,22 @@ Acceptance:
 - [ ] 📱 Feed, photo picking (gallery and desktop file dialog), privacy-zone map on each platform
 - Not in this phase: push notifications, sharing planned routes with others, photo captions (KNOWN_LIMITATIONS).
 
-## Phase 6: Cross-platform release
+## Phase 6: Cross-platform release (release candidate 0.6.0, 2026-12-18)
 
-Signed Android App Bundle, iOS/macOS archives (SPM), Windows MSIX, store metadata, privacy policy, release checklist, full 📱 device matrix, performance budget (cold start under 2 s on a mid-range Android phone, 60 fps recording screen).
+Signed Android App Bundle, iOS/macOS archives (SPM), Windows MSIX, store metadata, privacy policy, release checklist, full 📱 device matrix, performance budget (cold start under 2 s on a mid-range Android phone, 60 fps recording screen). Publishing is left to the owner.
+
+Acceptance:
+
+- [x] App identity: original icon on all four platforms, dark launch screens, product names, version 0.6.0 shown in About
+- [x] Android release signing from CI secrets or `key.properties`, with a required-signing switch for store builds (logic checked with Gradle)
+- [x] Release workflow (`release.yml`): checks first, config validated, Android APK + AAB (obfuscated, symbols kept), Windows zip, macOS and iOS builds, Android emulator smoke test, draft GitHub release with checksums and notes from CHANGELOG.md
+- [x] Privacy: policy in the app and in `docs/`, Apple privacy manifests, Play data-safety and App Store privacy drafts that match them, backups without the session, local HTTP in debug builds only
+- [x] Store material drafted: texts, keywords, declarations, 512 px icon, feature graphic (STORE_LISTING.md); screenshots come from the device runs
+- [x] Release guide and checklist with a device matrix (RELEASE.md, RELEASE_CHECKLIST.md)
+- [x] Accessibility and responsive sweep on 26 screens (tap targets, labels, contrast, 200 % text, phone, tablet, smallest window, desktop), in CI
+- [x] Performance budgets on a 6-hour ride and 3,000 rides, in CI; on-device startup and frame-timing tests written
+- [x] Feature checklist against the brief; gaps found and built: battery handling, achievements on Home and rides, previous records and improvement history
+- [ ] One green run of `release.yml` (Android, Windows, macOS, iOS builds)
+- [ ] 📱 Device matrix in RELEASE_CHECKLIST.md, including cold start < 2 s and frame times on a mid-range Android phone
+- [ ] Apple signing and notarisation, Windows MSIX: documented, not automated
+- Not in this phase: push notifications, route discovery, FIT import, Bengali interface (FEATURE_CHECKLIST.md)

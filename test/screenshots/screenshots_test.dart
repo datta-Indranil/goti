@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goti/photos/photo_processing.dart';
@@ -57,6 +58,8 @@ void main() {
   setUpAll(() async {
     if (_enabled) await loadRealFonts();
   });
+  // The privacy policy is an asset; don't reuse a load from another test.
+  setUp(rootBundle.clear);
 
   const phone = Size(400, 860);
   const desktop = Size(1280, 800);
@@ -81,6 +84,8 @@ void main() {
     ('routes', '/explore/routes', phone, true),
     ('planner_empty', '/explore/plan', phone, true),
     ('route', '/route/ROUTE', phone, true),
+    ('about', '/profile/settings/about', phone, true),
+    ('privacy_policy', '/profile/settings/about/privacy', phone, true),
   ];
 
   for (final (name, location, size, rides) in shots) {
@@ -138,6 +143,19 @@ void main() {
               ),
           ]);
         });
+      },
+    );
+  });
+
+  testWidgets('records_history', skip: !_enabled, (tester) async {
+    await _shoot(
+      tester,
+      name: 'records_history',
+      location: '/profile/records',
+      size: phone,
+      before: (tester, container) async {
+        await tester.tap(find.byTooltip('How this record improved').first);
+        await tester.pump(const Duration(milliseconds: 400));
       },
     );
   });

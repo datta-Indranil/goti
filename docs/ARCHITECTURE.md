@@ -70,9 +70,11 @@ There are no separate "use case" classes for one-line repository calls. A Riverp
 goti/
 ├── lib/
 │   ├── main.dart                  # entry point → bootstrap()
-│   ├── bootstrap.dart             # config, Supabase init, DB open, ProviderScope
+│   ├── bootstrap.dart             # config, Supabase init, DB open, licences, ProviderScope
 │   ├── app.dart                   # MaterialApp.router + theme + localization
 │   ├── core/
+│   │   ├── app_info.dart          # name and version shown in About (kept equal to pubspec by a test)
+│   │   ├── licenses.dart          # Inter OFL and OpenStreetMap ODbL in the licence page
 │   │   ├── config/                # AppConfig (dart-define), provider config
 │   │   ├── database/              # Drift database, tables, DAOs
 │   │   ├── design/                # tokens, theme, reusable widgets
@@ -91,7 +93,7 @@ goti/
 │   │   ├── onboarding/            # presentation + application
 │   │   ├── auth/                  # data / application / presentation
 │   │   ├── profile/               # domain / data / application / presentation
-│   │   ├── settings/              # + sync status and sync issues (Phase 3)
+│   │   ├── settings/              # + sync status and sync issues (Phase 3), About and privacy policy (Phase 6)
 │   │   ├── home/                  # dashboard: week, records, goals, recent rides
 │   │   ├── record/                # Phase 2 — recording UI
 │   │   ├── activities/            # ride summary, charts, best efforts, GPX export
@@ -100,19 +102,25 @@ goti/
 │   │   ├── explore/               # Phase 4 — map, planner, saved routes, offline maps
 │   │   └── community/             # Phase 5 — feed, activity page, profiles, follow lists,
 │   │                              #   notifications, search, report, privacy zones, blocked
-│   ├── gps/                       # Phase 2 — pure Dart recording engine
+│   ├── gps/                       # Phase 2 — pure Dart recording engine; Android battery check (Phase 6)
 │   └── sync/                      # outbox push, pull from other devices, guest rides
-├── test/                          # unit + widget tests (mirrors lib/), screenshot renders
+├── test/                          # unit + widget tests (mirrors lib/), screenshot renders,
+│                                  #   quality sweep (a11y, text size, layouts), performance budgets
 ├── drift_schemas/                 # on-device schema snapshots for upgrade tests
-├── integration_test/              # device tests (Phase 2+)
+├── integration_test/              # on-device smoke test and frame-timing test (Phase 6)
+├── test_driver/                   # driver that writes the frame-timing summary
 ├── supabase/
 │   ├── migrations/                # ordered SQL migrations
 │   ├── functions/                 # Edge Functions (Deno) + tests: delete-account, route
 │   ├── tests/                     # SQL assertion tests (RLS, constraints) + local runner
 │   └── config.toml                # Supabase CLI config (auth OTP settings)
 ├── env/env.example.json           # configuration template
-├── tool/                          # bootstrap + platform configuration scripts
-├── assets/fonts/                  # Inter (SIL OFL 1.1)
+├── tool/                          # platform configuration, icon generator, release config check,
+│                                  #   GPS reference implementation
+├── assets/fonts/                  # Inter (SIL OFL 1.1) and its licence text
+├── assets/legal/                  # privacy policy shown in the app
+├── .github/workflows/             # ci.yml (every push), release.yml (tags v*: release candidates)
+├── CHANGELOG.md                   # release notes, copied into the draft GitHub release
 └── docs/                          # architecture, specs, logs
 ```
 
@@ -130,3 +138,7 @@ goti/
 | Security and privacy | SECURITY_PRIVACY.md |
 | Phases and acceptance criteria | ROADMAP.md |
 | What doesn't work yet / platform limits | KNOWN_LIMITATIONS.md |
+| Feature-by-feature status against the brief | FEATURE_CHECKLIST.md |
+| Server API (tables, functions, storage, Edge Functions) | API.md |
+| Building and cutting a release; device checks | RELEASE.md, RELEASE_CHECKLIST.md |
+| Store texts and data-safety answers | STORE_LISTING.md |

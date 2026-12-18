@@ -121,6 +121,8 @@ class _Efforts extends StatelessWidget {
                   const [],
               format: (ms) => effortTime(ms.round()),
               lowerIsBetter: true,
+              // effortTime shows whole seconds (truncated).
+              displayed: (ms) => (ms.round() ~/ 1000) * 1000.0,
             ),
           if (next.isNotEmpty)
             Padding(
@@ -249,6 +251,7 @@ class _RecordRow extends StatelessWidget {
     this.format,
     this.lowerIsBetter = false,
     this.dateFormat,
+    this.displayed,
   });
 
   final String label;
@@ -261,6 +264,10 @@ class _RecordRow extends StatelessWidget {
   final String Function(double)? format;
   final bool lowerIsBetter;
   final DateFormat? dateFormat;
+
+  /// The value as [format] shows it (e.g. whole seconds), so the improvement
+  /// between two shown values adds up.
+  final double Function(double)? displayed;
 
   String _when(RecordStep s) =>
       (dateFormat ?? DateFormat.yMMMd()).format(s.start.toLocal());
@@ -342,6 +349,7 @@ class _RecordRow extends StatelessWidget {
             format: fmt,
             lowerIsBetter: lowerIsBetter,
             when: _when,
+            displayed: displayed ?? (v) => v,
           ),
         ),
       ],
@@ -483,6 +491,7 @@ Future<void> _showRecordHistory(
   required String Function(double) format,
   required bool lowerIsBetter,
   required String Function(RecordStep) when,
+  required double Function(double) displayed,
 }) {
   final newest = steps.reversed.toList();
   return showModalBottomSheet<void>(
@@ -517,8 +526,8 @@ Future<void> _showRecordHistory(
                 trailing: i + 1 < newest.length
                     ? Text(
                         _improvement(
-                          s.value,
-                          newest[i + 1].value,
+                          displayed(s.value),
+                          displayed(newest[i + 1].value),
                           format,
                           lowerIsBetter,
                         ),

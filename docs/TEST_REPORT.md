@@ -155,6 +155,57 @@ PostGIS is now installed in the workspace, so for the first time **all migration
 - **The offline message promised "your changes are kept on this device"** for likes and comments, which are not queued. Community actions say "try again when you're connected" instead.
 - **The iOS photo-library permission text mentioned only profile pictures.**
 
+## Run 8 — 2026-12-18 (Phase 6 release candidate 0.6.0, Flutter 3.50.3, PostgreSQL 16.16 + PostGIS 3.4.2, Linux x64)
+
+| Suite | Result | How |
+|---|---|---|
+| `flutter analyze` / `dart format` | ✅ No issues / clean (lib, test, integration_test, test_driver, tool) | |
+| `flutter test` | ✅ **463 pass**, 30 skipped (screenshot renders) | 54 test files |
+| Quality sweep | ✅ **130 checks on 26 screens**: Android and iOS tap-target guidelines, labelled tap targets, text contrast (5 a11y checks per screen run once on phone); no overflow on a 320 × 568 phone at 200 % text, tablet portrait 820 × 1180, the smallest desktop window 360 × 560 and desktop 1280 × 800 | `test/quality/quality_sweep_test.dart` |
+| Performance budgets | ✅ All met, see table below | `test/performance/budgets_test.dart` |
+| Record history | ✅ 5 domain tests (only strict improvements, ties keep the earlier ride; longest ride with previous record and date; best efforts where lower is better; a record set once has no previous; every history ends at the current record) + 2 screen tests (previous line and history sheet newest first; improvements add up to the times shown) | |
+| Android battery banner | ✅ 3 tests: explained before a ride with a Settings action; hidden when unrestricted; hidden while recording | fake battery service |
+| Achievements on Home and the ride summary | ✅ 3 tests | |
+| About, licences, privacy policy | ✅ version matches pubspec; env template lists every key the app reads; CHANGELOG has a section for this version; policy rendered with the contact filled in | |
+| Release config checker | ✅ 3 tests: a complete store config passes; a guest-only build passes for testing but not for the stores; secret keys, plain HTTP and a missing contact are refused. Exit codes 1 and 0 also checked from the command line | `tool/check_release_config.dart` |
+| Calendar and record maths in other time zones | ✅ 63 / 63 under New York and 63 / 63 under Dhaka | `TZ=… flutter test test/analytics test/community` |
+| SQL | ✅ **169 / 169** in 7 files (server unchanged since run 7) | `REQUIRE_POSTGIS=1 run_local.sh` |
+| Edge Functions | ✅ **14 / 14** | `deno test` |
+| Workflows | ✅ `actionlint` (with shellcheck) clean on `ci.yml` and `release.yml` | |
+| Android signing logic | ✅ Gradle 8.14.3 evaluated the signing block in four cases: `key.properties`, environment variables, neither (debug key with a warning), neither with `GOTI_REQUIRE_RELEASE_SIGNING=true` (build fails) | stand-alone Gradle project; the Android plugin itself can't be downloaded here |
+| Apple project edits | ✅ `PrivacyInfo.xcprivacy` in the Runner resources of both Xcode projects (pbxproj parsed); plists and manifests valid | `pbxproj`, `plistlib` |
+| Platform script | ✅ second run: every item `OK`, nothing changed | `configure_platforms.py` |
+| Screenshots | ✅ 30 rendered and reviewed, new: About, privacy policy, record history sheet. Test renders have no Bengali font, so "গতি" under the logo shows as boxes there; devices draw it with their system font | `GOTI_SCREENSHOTS=1` |
+| On-device smoke and frame-timing tests | ⛔ Written, compile with the analyzer; **not run** (needs a device or emulator; the release workflow runs the smoke test on an Android emulator) | `integration_test/` |
+| Platform builds / devices | ⛔ Not run here: Android build hosts refused, Apple/Windows need those systems | `release.yml` in CI |
+
+### Performance budgets (this workspace: 2 CPU cores, debug-mode test VM)
+
+| Work | Measured | Budget |
+|---|---|---|
+| Process a 6-hour ride (21,600 fixes) | ~104 ms | 1 s |
+| Slowest single live fix during that ride | 1 ms | 20 ms |
+| Best efforts on that ride | 18 ms | 300 ms |
+| Store 21,600 fixes in batches of 5 | ~800 ms | 8 s |
+| Slowest batch write | 5 ms | 100 ms |
+| Finish the ride (process, save, queue) | ~310 ms | 3 s |
+| Load its track for the map | ~80 ms | 1 s |
+| Write / read its GPX | ~350–420 ms / ~420–445 ms | 3 s each |
+| Analytics over 3,000 rides | 35 ms | 500 ms |
+
+Release builds on phones will differ; cold start (< 2 s) and frame times (90th percentile < 16 ms) are measured on a device with `--trace-startup` and `test_driver/perf_driver.dart` (RELEASE_CHECKLIST.md).
+
+### Found and fixed in this run
+
+- **Personal records had no previous record or history** (Feature 7 asks for both). Each record now keeps every step at which it was beaten.
+- **The first history sheet showed 1:06 → 0:56 as "−0:09"**, because the improvement was computed from milliseconds while times show whole seconds. Improvements are now taken from the values as shown (found in the screenshot review, now tested).
+- **No battery-optimisation handling on Android** (Feature 2). Added a check and a shortcut to the system list, without the Play-restricted permission.
+- **Achievements were only on the Records screen** (Feature 4 lists them on Home; Feature 8 asks for notifications). Added to Home and to the ride that earned them.
+- **Feed and comment avatars were tappable areas under 48 dp**; the banner action button was 40 dp tall.
+- **Five layouts overflowed at 200 % text**: two empty states, the follow row on profiles, follow-request buttons, the goals empty state.
+- **Desktop windows could be shrunk until the layout broke.** Minimum 360 × 560 on Windows and macOS.
+- **The Android cloud backup would have carried the sign-in session file.** Excluded.
+
 ## Still required to accept Phases 1–2
 
-`supabase db reset` + `run_against.sh` (PostGIS migrations), the CI platform builds, and the 📱 items in ROADMAP.md.
+`supabase db reset` + `run_against.sh` (PostGIS migrations), the CI platform builds, and the 📱 items in ROADMAP.md. For Phase 6: one green run of `release.yml` and the device matrix in RELEASE_CHECKLIST.md.

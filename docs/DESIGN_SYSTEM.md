@@ -53,6 +53,7 @@ Every numeric style sets `FontFeature.tabularFigures()`, so live values don't ji
 - Text scales to 200% without clipping. Stat tiles wrap instead of truncating values.
 - Colour is never the only signal. GPS status has a text label ("Good", "Weak", "Searching") as well as a colour.
 - Desktop: full keyboard traversal, a visible focus ring (2 px accent outline), and shortcuts `Ctrl/Cmd+1…5` for the sidebar destinations.
+- Checked automatically since Phase 6 (`test/quality/quality_sweep_test.dart`) on 26 screens: Android and iOS tap-target guidelines, labelled tap targets and text contrast; a 320 × 568 phone at 200 % text; tablet portrait 820 × 1180; the smallest desktop window 360 × 560; desktop 1280 × 800. Any overflow fails the test. The first run found avatars and banner buttons under 48 dp and five layouts that overflowed at 200 % text; all are fixed.
 
 ## 2. Components (`lib/core/design/widgets/`)
 
@@ -64,9 +65,13 @@ Every numeric style sets `FontFeature.tabularFigures()`, so live values don't ji
 | `SectionHeader` | Overline title + optional trailing action |
 | `PrimaryButton` / `SecondaryButton` | Filled orange / outlined, loading state, full-width option |
 | `GotiTextField` | Labelled input with error text and password visibility toggle |
-| `EmptyState` | Icon, title, explanation. No fake data, no dead buttons |
-| `InlineBanner` | Offline / not-configured / guest-mode notices; optional action button (Phase 5: "Review", "Update now") |
+| `EmptyState` | Icon, title, explanation. No fake data, no dead buttons. Scrolls when the space is too short for it (large text, small windows) |
+| `InlineBanner` | Offline / not-configured / guest-mode notices; optional action button (Phase 5: "Review", "Update now"; Phase 6: battery "Settings"), at least 48 dp tall |
 | `GotiLogo` | Original wordmark: "GOTI" plus a forward-leaning speed bar (CustomPainter, no image assets) |
+
+### App icon (Phase 6)
+
+Three forward-leaning orange (#FC5A18) bars of rising length on #101010, echoing the wordmark's speed bar: movement without a bicycle cliché and nothing borrowed from other brands. Generated for every platform by `tool/make_icons.py` (drawn at 4× and downsampled), including an Android adaptive foreground with safe-zone padding and a monochrome layer for themed icons. Launch screens use the same mark centred on #101010, so there is no white flash on start.
 
 ## 3. Navigation map
 
@@ -147,4 +152,4 @@ Phase 3 design notes:
 
 **Profile.** Avatar (initials fallback), display name, @username, city, bio. Shortcuts to Edit profile and Settings. A sync status line shows "Synced", "Offline — changes saved on this device", or "Guest mode".
 
-**Settings.** Units; default activity visibility (Public / Followers / Only me); hide start and end of shared routes, with a distance slider of 0–1000 m; follow requests need approval; account actions (Sign out, Change password); app version.
+**Settings.** Units; default activity visibility (Public / Followers / Only me); hide start and end of shared routes, with a distance slider of 0–1000 m; follow requests need approval; account actions (Sign out, Change password); About (Phase 6: version, licences, map attribution, privacy policy).

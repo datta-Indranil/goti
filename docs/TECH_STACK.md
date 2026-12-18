@@ -2,7 +2,7 @@
 
 Verified on 2026-12-11 against the pub.dev package API and Flutter release notes. Where an API was in doubt, it was also checked against the library source on GitHub at the release tag.
 
-> **Not yet verified by a build.** This workspace could not reach pub.dev or Google's SDK storage, so `flutter pub get` has not run and there is no `pubspec.lock` yet. The constraints below come from each package's published metadata, and their mutual compatibility was checked by hand (analyzer/build ranges below). The first `flutter pub get` on a developer machine creates the lockfile. Commit it.
+> **Built and tested since run 4 (2026-12-13)** with Flutter 3.50.3 / Dart 3.14.3; `pubspec.lock` is committed and is the source of truth for resolved versions. The tables below record why each package was chosen. Platform binaries are built only in CI so far (KNOWN_LIMITATIONS §1).
 
 ## Toolchain
 
@@ -56,6 +56,7 @@ Verified on 2026-12-11 against the pub.dev package API and Flutter release notes
 | json_serializable | ^6.15.2 | analyzer >=10 <15, build >=4.0.4 <6 ✔ |
 | flutter_lints | ^6.0.0 | Latest release (May 2025) |
 | mocktail | ^1.0.5 | Fakes for repositories |
+| integration_test, flutter_driver | Flutter SDK | Added in Phase 6 for the on-device smoke test and frame-timing test (`integration_test/`, `test_driver/perf_driver.dart`). Part of the SDK, so no new version to track |
 
 Edge Function: Deno 2.x with `npm:@supabase/supabase-js@2` (2.120 at the time of writing). Tests use only `node:assert`, so they run without network access.
 
@@ -79,3 +80,5 @@ Rule 12 says no dependencies before they are needed. These are planned:
 | `riverpod_generator` | Not needed for this app's provider count. It would add codegen coupling |
 | Isar / Hive / ObjectBox | Drift gives SQL, migrations, streams and exact control over write transactions, which matter for GPS sample durability |
 | Firebase | Proprietary lock-in, no PostGIS, harder to self-host |
+| FIT import (evaluated 2026-12-18, Feature 11) | Not implemented. Candidates on pub.dev: `fit_tool` (BSD, no release since 2022), `fit_sdk` 0.3.0 (MIT, pre-1.0), `dart_fit_decoder` 0.1.0 (pre-1.0), `fit_dart_sdk` (no stated licence), `fit_parser` (AGPL, which would put the whole app under AGPL), `activity_files` 0.9.2 (BSD-3, maintained, but pre-1.0 and its FIT side is young). None is 1.0 with a compatible licence, and there is no corpus of real device FIT files here to validate an importer against. The prompt allows FIT only with a reliable parser, so GPX remains the import format. Revisit `activity_files` when it reaches 1.0 and test on files from at least Garmin, Wahoo and Coros |
+| Push notifications (FCM/APNs) | Not built. Needs a sender (an Edge Function holding FCM credentials), a Firebase project per platform and an APNs key. FCM itself is free, but it adds a Google service to the app, so in-app notifications come first |

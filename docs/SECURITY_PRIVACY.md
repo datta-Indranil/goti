@@ -21,6 +21,12 @@
 | Routing key | The openrouteservice key lives only in the `route` Edge Function's secrets. The function identifies the caller through a per-user quota RPC that runs with the caller's own token, so it needs no server-side database key. Invalid requests are refused before any quota or key is used (tested) | 4 ✅ |
 | Location on maps | "Show my position" asks after a tap and an explanation, uses a foreground-only stream (no recording service), and nothing from it is stored or sent (tested: no location use before the user asks) | 4 ✅ |
 | Logging hygiene | No coordinates, tokens or emails in logs. `logging` records are level-filtered in release | 1 |
+| Backups (Android) | `fullBackupContent` and `dataExtractionRules` leave out `FlutterSecureStorage.xml`, so a cloud backup or device transfer never carries the sign-in session (its Keystore key wouldn't decrypt it on another device anyway). Rides and settings are still backed up | 6 ✅ |
+| Plain HTTP | Release builds allow HTTPS only (Android default, iOS/macOS ATS). Debug builds may reach `10.0.2.2`, `localhost` and `127.0.0.1` over HTTP for a local Supabase, through a debug-only network security config | 6 ✅ |
+| Release builds | Android release APK/AAB built with `--obfuscate --split-debug-info`; the symbol files stay with the CI run, not in the app. Release config is checked before building: HTTPS only, no secret keys, a privacy contact for store builds (`tool/check_release_config.dart`, tested) | 6 ✅ |
+| Apple privacy manifests | `PrivacyInfo.xcprivacy` for iOS and macOS: no tracking, no tracking domains; collected types (precise location, fitness, photos, email, name, user id, other user content) linked to the user, for app functionality only; file-timestamp API reason C617.1. Matches the App Store privacy draft in STORE_LISTING.md | 6 ✅ |
+| Battery settings (Android) | Record checks `PowerManager.isIgnoringBatteryOptimizations` and offers the system's battery-optimisation list. GOTI does not hold `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, which Google Play restricts, so the user always decides in system settings | 6 ✅ |
+| Privacy policy | In the app (About → Privacy policy) from `assets/legal/privacy_policy.md`, with the contact from `PRIVACY_CONTACT`. Store builds refuse to build without that contact | 6 ✅ |
 
 ## Threat notes
 
