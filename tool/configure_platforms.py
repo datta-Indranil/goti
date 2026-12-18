@@ -378,6 +378,35 @@ for key, value in (
         f'VALUE "{key}", "{value}" "\\\\0"',
     )
 
+# --- Phase 6: minimum desktop window size (360 x 560 logical pixels) ---------------
+# Below this the phone layout runs out of room; the quality sweep tests that size.
+edit_text(
+    ROOT / "windows/runner/win32_window.cpp",
+    "minimum window size 360x560 (WM_GETMINMAXINFO)",
+    "case WM_GETMINMAXINFO:",
+    r"(  switch \(message\) \{\n)",
+    "\\1"
+    "    case WM_GETMINMAXINFO: {\n"
+    "      // GOTI: keep at least 360 x 560 logical pixels.\n"
+    "      auto* info = reinterpret_cast<MINMAXINFO*>(lparam);\n"
+    "      const double scale =\n"
+    "          FlutterDesktopGetDpiForMonitor(\n"
+    "              MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) /\n"
+    "          96.0;\n"
+    "      info->ptMinTrackSize.x = static_cast<LONG>(360 * scale);\n"
+    "      info->ptMinTrackSize.y = static_cast<LONG>(560 * scale);\n"
+    "      return 0;\n"
+    "    }\n",
+)
+edit_text(
+    ROOT / "macos/Runner/MainFlutterWindow.swift",
+    "minimum window size 360x560",
+    "self.minSize = NSSize(width: 360, height: 560)",
+    r"(    self\.setFrame\(windowFrame, display: true\)\n)",
+    "\\1    // GOTI: keep at least 360 x 560 points.\n"
+    "    self.minSize = NSSize(width: 360, height: 560)\n",
+)
+
 width = max(len(r[1]) for r in results)
 for status, path, what in results:
     print(f"{status:8} {path:{width}}  {what}")

@@ -3,7 +3,8 @@
 //
 // * accessibility: Android 48 dp and iOS 44 pt tap targets, a label on every
 //   tappable element, WCAG text contrast;
-// * layout: a 320×568 phone at 200 % text size, and a desktop window, with no
+// * layout: a 320×568 phone at 200 % text size, a tablet in portrait, the
+//   smallest desktop window (360×560) and a 1280×800 desktop window, with no
 //   overflow or other layout errors.
 //
 // Real fonts are loaded so text sizes and contrast are measured as shipped.
@@ -73,6 +74,35 @@ void main() {
           tester,
           location: location,
           size: const Size(320, 568),
+          community: community,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('tablet portrait', () {
+    for (final (name, location, community) in screens) {
+      testWidgets(name, (tester) async {
+        await pumpFullApp(
+          tester,
+          location: location,
+          size: const Size(820, 1180),
+          community: community,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('smallest desktop window (360 × 560)', () {
+    for (final (name, location, community) in screens) {
+      testWidgets(name, (tester) async {
+        await pumpFullApp(
+          tester,
+          location: location,
+          size: const Size(360, 560),
+          ratio: 1,
           community: community,
         );
         expect(tester.takeException(), isNull);
