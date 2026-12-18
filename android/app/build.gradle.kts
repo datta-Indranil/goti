@@ -33,7 +33,10 @@ if (requireReleaseKey && !hasReleaseKey) {
 
 android {
     namespace = "app.goti.goti"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android needs compileSdk 37 or later (Flutter's
+    // default is 36). This only changes the APIs the build compiles against;
+    // targetSdk (runtime behaviour) and minSdk (supported phones) stay Flutter's.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
