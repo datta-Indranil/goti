@@ -76,6 +76,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Reuse downloaded Gradle dependencies between runs (fewer requests
+          # to Maven Central, which once answered 429 Too Many Requests).
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3
