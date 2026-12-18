@@ -24,13 +24,32 @@ void step(String what) => debugPrint('smoke: $what');
 
 Future<void> tapIfPresent(WidgetTester tester, Finder f) async {
   if (f.evaluate().isNotEmpty) {
+    // Small screens put some buttons below the fold: scroll to them first,
+    // like a person would.
+    await tester.ensureVisible(f.first);
+    await pumpFor(tester, const Duration(milliseconds: 500));
     await tester.tap(f.first);
     await pumpFor(tester, const Duration(seconds: 1));
   }
 }
 
+/// Taps something that must be there, scrolling to it first.
+Future<void> tapOn(
+  WidgetTester tester,
+  Finder f, {
+  Duration wait = const Duration(seconds: 2),
+}) async {
+  expect(f, findsWidgets);
+  await tester.ensureVisible(f.first);
+  await pumpFor(tester, const Duration(milliseconds: 300));
+  await tester.tap(f.first);
+  await pumpFor(tester, wait);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // A tap that would miss its target is a failure, not a warning.
+  WidgetController.hitTestWarningShouldBeFatal = true;
 
   testWidgets(
     'starts, onboards as a guest and opens every main screen',
@@ -60,27 +79,27 @@ void main() {
       await tester.tap(find.text('Profile').last);
       await pumpFor(tester, const Duration(seconds: 2));
       step('open Settings');
-      await tester.tap(find.byTooltip('Settings').first);
-      await pumpFor(tester, const Duration(seconds: 2));
+      await tapOn(tester, find.byTooltip('Settings'));
       await tester.scrollUntilVisible(
         find.text('About GOTI'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
       step('open About');
-      await tester.tap(find.text('About GOTI'));
-      await pumpFor(tester, const Duration(seconds: 2));
+      await tapOn(tester, find.text('About GOTI'));
       expect(find.text(AppInfo.versionLabel), findsOneWidget);
 
-      await tester.tap(find.text('Privacy policy'));
-      await pumpFor(tester, const Duration(seconds: 2));
+      await tapOn(tester, find.text('Privacy policy'));
       expect(find.text('GOTI privacy policy'), findsOneWidget);
       await tester.pageBack();
       await pumpFor(tester, const Duration(seconds: 1));
 
       step('open licences');
-      await tester.tap(find.text('Open-source licences'));
-      await pumpFor(tester, const Duration(seconds: 3));
+      await tapOn(
+        tester,
+        find.text('Open-source licences'),
+        wait: const Duration(seconds: 3),
+      );
       expect(find.byType(LicensePage), findsOneWidget);
       expect(tester.takeException(), isNull);
       step('done');
