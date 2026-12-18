@@ -1,12 +1,12 @@
 # PROJECT_STATUS
 
-_Last updated: 2026-12-18 (0.6.0). Read this file and the actual source before continuing. Do not assume earlier work succeeded._
+_Last updated: 2026-12-19 (0.6.0). Read this file and the actual source before continuing. Do not assume earlier work succeeded._
 
 ## Current phase
 
-**Phase 6 (cross-platform release) is complete as far as it can be without platform builds and devices.** Version 0.6.0 is a release candidate. The release setup is in place and checked: icons and launch screens, Android signing, Apple privacy manifests, the in-app privacy policy, store drafts, and a release workflow that builds all four platforms. It also passes accessibility, layout and performance checks. Re-reading the brief feature by feature found three gaps, which are now built: battery handling, achievements on Home and rides, and record history.
+**Phase 6 (cross-platform release) is complete apart from tests on real devices.** Version 0.6.0 is a release candidate. The code is on GitHub (datta-Indranil/goti), and GitHub Actions builds every platform: Android APK and App Bundle, Windows, macOS and iOS (unsigned). It also runs an Android emulator smoke test that goes through onboarding, guest mode and every main screen. All of it is green. The first runs found two app bugs, both fixed and covered by tests: onboarding crashed with "remove animations" on, and "Use without an account" left new users on Sign in (TEST_REPORT run 9).
 
-What is still missing to accept Phases 1–6 is the same for all of them: one run of the CI builds, tests on real devices, and runs against live services (Supabase incl. Storage, openrouteservice, Valhalla). ROADMAP.md and RELEASE_CHECKLIST.md list each item. Publishing to the stores is left to the owner.
+Still missing to accept Phases 1–6: tests on real phones and computers, and runs against live services (Supabase incl. Storage, openrouteservice, Valhalla). ROADMAP.md and RELEASE_CHECKLIST.md list each item. Publishing to the stores is left to the owner.
 
 ## Verified
 
@@ -14,7 +14,7 @@ What is still missing to accept Phases 1–6 is the same for all of them: one ru
 |---|---|
 | Phase 0: architecture, verified stack, ER diagram, navigation map, design system, GPS and sync design, capability matrix, roadmap | `docs/` |
 | Compiles: `flutter analyze` clean, `dart format` clean | TEST_REPORT runs 4–8 |
-| **463 Flutter tests pass** (unit, repository, widget, multi-device sync, planner, community, photos, release config) | `flutter test` |
+| **466 Flutter tests pass** (unit, repository, widget, multi-device sync, planner, community, photos, release config) | `flutter test` |
 | **Accessibility and layout sweep: 130 checks on 26 screens** (tap targets, labels, contrast; 200 % text on a small phone; tablet; smallest window; desktop) | `test/quality/` |
 | **Performance budgets met** on a 6-hour ride (21,600 fixes) and 3,000 rides | `test/performance/`, TEST_REPORT run 8 |
 | GPS engine: Dart port matches the validated Python reference on 9 golden rides (1e-9) | `test/gps/golden_test.dart` |
@@ -26,6 +26,7 @@ What is still missing to accept Phases 1–6 is the same for all of them: one ru
 | Android release signing logic (key file, environment, debug fallback, required signing) | Gradle 8.14.3, TEST_REPORT run 8 |
 | Platform configuration incl. Phase 6 (icons, launch screens, privacy manifests, backup rules, minimum window), idempotent | `tool/configure_platforms.py` |
 | Workflows lint clean | `actionlint` |
+| **CI on GitHub: all platforms build; Android emulator smoke test passes** | TEST_REPORT run 9 |
 | Screens rendered and reviewed | `GOTI_SCREENSHOTS=1 flutter test test/screenshots` |
 
 ## Built in each phase
@@ -41,7 +42,7 @@ What is still missing to accept Phases 1–6 is the same for all of them: one ru
 
 ## Not verified yet
 
-- **Platform builds:** the Android build hosts are still refused in this workspace; Apple and Windows builds need those systems. `ci.yml` and `release.yml` are set up and lint clean but haven't run. The Kotlin battery channel and the Windows minimum-size code have never been compiled.
+- **Platform builds:** done in CI (above). This workspace still can't build Android itself, so CI is where builds happen.
 - **Devices:** nothing has run on a phone or desktop. The device matrix is in RELEASE_CHECKLIST.md (recording with the screen locked, in the background, GPS off, offline, permission revoked; desktop launch and resize; startup time and frame rate).
 - **Live services:** Supabase (`supabase db reset`, `run_against.sh`, both Edge Functions, Storage and signed photo links, two accounts on two installs), openrouteservice with a real key, a Valhalla server.
 
@@ -55,8 +56,8 @@ Push notifications, route discovery (other people's routes), FIT import (no reli
 
 ## Next recommended action
 
-1. Push to GitHub and let `ci.yml` run (database with PostGIS, Edge Functions, GPS reference, Flutter analyze/test incl. quality and performance, three platform builds). Fix anything the first real builds find.
-2. Set the repository variables (RELEASE.md §2), optionally the Android upload-key secrets, then run **Release candidate** (or push tag `v0.6.0`).
-3. Install the builds and work through RELEASE_CHECKLIST.md on real devices; record the results in TEST_REPORT.
-4. With Docker: `supabase start && supabase db reset`, `supabase/tests/run_against.sh "$DB_URL"`, then two accounts on two installs.
-5. Publishing (store accounts, signing, review) when you're ready: RELEASE.md and STORE_LISTING.md.
+1. Install the Android test build from the latest **Release candidate** run (Actions → run → Artifacts → `goti-android`) on a real phone, and work through RELEASE_CHECKLIST.md: a real ride, screen locked, app in the background, GPS off, permission revoked.
+2. On Windows: `goti-windows` from the same run; check launch, resizing, keyboard shortcuts.
+3. Record the results in TEST_REPORT; fix what they find.
+4. With a Supabase project: migrations, Edge Functions, repository variables (RELEASE.md §2), then two accounts on two installs.
+5. Publishing (store accounts, upload key, Apple signing, review) when you're ready: RELEASE.md and STORE_LISTING.md.

@@ -17,7 +17,7 @@ Acceptance:
 - [x] `tool/bootstrap.sh` creates the Android/iOS/macOS/Windows folders and applies the platform configuration (run 4; folders now committed)
 - [x] `dart run build_runner build` succeeds; `flutter analyze` reports 0 issues; `dart format --set-exit-if-changed` passes (run 4)
 - [x] `flutter test`: all unit and widget tests pass (run 4: 115/115)
-- [ ] CI platform builds pass: `build-android`, `build-apple`, `build-windows`
+- [x] CI platform builds pass: `build-android`, `build-apple`, `build-windows` (2026-12-18, TEST_REPORT run 9)
 - [x] Supabase migrations apply cleanly on PostgreSQL 16 (spatial migration skipped: no PostGIS); 55 SQL assertions pass (RLS, privacy, constraints, idempotency, rate limits)
 - [ ] Spatial migration applies on a Supabase stack (`supabase db reset`); the SQL tests pass via `run_against.sh`
 - [ ] 📱 App launches on Android, iOS, macOS and Windows; onboarding → sign up → code verification → home works against a local Supabase
@@ -123,7 +123,7 @@ Acceptance:
 - [x] Accessibility and responsive sweep on 26 screens (tap targets, labels, contrast, 200 % text, phone, tablet, smallest window, desktop), in CI
 - [x] Performance budgets on a 6-hour ride and 3,000 rides, in CI; on-device startup and frame-timing tests written
 - [x] Feature checklist against the brief; gaps found and built: battery handling, achievements on Home and rides, previous records and improvement history
-- [ ] One green run of `release.yml` (Android, Windows, macOS, iOS builds)
+- [x] One green run of `release.yml` (Android, Windows, macOS, iOS builds) and the Android emulator smoke test (2026-12-19)
 - [ ] 📱 Device matrix in RELEASE_CHECKLIST.md, including cold start < 2 s and frame times on a mid-range Android phone
 - [ ] Apple signing and notarisation, Windows MSIX: documented, not automated
 - Not in this phase: push notifications, route discovery, FIT import, Bengali interface (FEATURE_CHECKLIST.md)

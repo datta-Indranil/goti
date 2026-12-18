@@ -155,6 +155,36 @@ PostGIS is now installed in the workspace, so for the first time **all migration
 - **The offline message promised "your changes are kept on this device"** for likes and comments, which are not queued. Community actions say "try again when you're connected" instead.
 - **The iOS photo-library permission text mentioned only profile pictures.**
 
+## Run 9 — 2026-12-18/19 (first runs on GitHub Actions, repository datta-Indranil/goti)
+
+The first time the code ran outside this workspace. Everything below ran on GitHub's hosted runners.
+
+| Suite | Result | Where |
+|---|---|---|
+| `ci.yml` on every push | ✅ green from the second push on | Ubuntu, Windows, macOS runners |
+| Flutter analyze / format / test | ✅ No issues; **466 pass**, 30 skipped; New York and Dhaka time-zone runs pass | Ubuntu |
+| SQL with PostGIS | ✅ 7 files, all assertions pass | Ubuntu, PostgreSQL from the runner |
+| Edge Functions, GPS reference | ✅ | Ubuntu |
+| **Android build** (debug APK; release APK + App Bundle, obfuscated) | ✅ after two fixes below. The release APK is signed with the debug key (no upload-key secrets yet) and is about 110 MB because it carries every CPU type | Ubuntu, JDK 21 |
+| **Windows build** (debug; release zip) | ✅ first try | windows-latest |
+| **macOS and iOS builds** (debug; release, unsigned) | ✅ first try | macos-latest |
+| **Android emulator smoke test** (API 34, x86_64, 320 × 640 screen, animations off) | ✅ after the two app bugs below: launch, onboarding, guest mode, every tab (incl. the native map on Explore), Settings, About, privacy policy, licences | `release.yml` with `device_smoke` |
+
+### Found and fixed
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Android build failed at `checkDebugAarMetadata` | `permission_handler_android` needs compileSdk 37; Flutter's default is 36 | `compileSdk = maxOf(flutter.compileSdkVersion, 37)`; targetSdk and minSdk unchanged |
+| Android release build failed in lint (`NoSuchMethodError: List.removeLast()`) | The Android lint run during release builds needs JDK 21 | JDK 21 in both workflows (RELEASE.md says so for local builds) |
+| One Android release build failed resolving Gradle plugins | Maven Central answered 429 Too Many Requests | Gradle downloads cached between runs |
+| **App: onboarding crashed on "Next" with "remove animations" on** | A page animation of zero length is an error | Jump between pages when animations are off; widget test with animations off |
+| **App: "Use without an account" left a new user on Sign in** | Guests may stay on auth screens, and navigating right after saving the choice lost a race with the preferences stream | The router sends a new guest Home when the gate changes; end-to-end test with the real router and database |
+| Smoke test hung or missed taps | Waited on fixed delays; tapped a button below the fold on the small emulator screen | Scrolls to buttons, waits up to 20 s for screens, reports what the screen shows, prints progress and the device log, stops after 10 minutes |
+
+One Apple job had to be re-run because GitHub's artifact service failed to store the result (the build itself had passed). Run 50408189919 then finished green: every check, every platform build, the emulator smoke test.
+
+Still not run: anything on a real phone, tablet or computer (RELEASE_CHECKLIST.md), and the app against a live Supabase project.
+
 ## Run 8 — 2026-12-18 (Phase 6 release candidate 0.6.0, Flutter 3.50.3, PostgreSQL 16.16 + PostGIS 3.4.2, Linux x64)
 
 | Suite | Result | How |

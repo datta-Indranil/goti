@@ -154,3 +154,9 @@ The Android build hosts (Google Maven, Gradle distributions, Maven Central) are 
 **Bugs found:** avatars and a banner button under 48 dp; five layouts overflowing at 200 % text; desktop windows shrinkable until the layout broke; the session file included in Android backups; three missing pieces of the brief (above).
 
 **Verified:** 463 Flutter tests incl. 130 quality checks and the performance budgets, 169 SQL assertions, 14 Deno tests, Gradle signing logic in four cases, Xcode project edits, workflow lint, configure script idempotent. **Not verified:** any platform build, devices, live Supabase.
+
+## Session 8 — 2026-12-18/19: first CI runs on GitHub
+
+Pushed to github.com/datta-Indranil/goti (public, so Actions minutes are free). The database, Edge Function, GPS reference and Flutter jobs passed on the first run; Windows and Apple builds too. Android needed compileSdk 37 (a plugin requirement) and JDK 21 (release lint). One run failed on a Maven Central 429, so Gradle downloads are now cached.
+
+The emulator smoke test was the most valuable part: the first time the real app ran on Android, it found two bugs no host test had covered. With animations turned off (as on the CI emulator, and for people who use that accessibility setting) onboarding's Next threw; and "Use without an account" didn't leave Sign in, because guests may stay on auth screens and the tap's navigation raced the preferences stream. The guest fix lives in the router (on the gate change), with an end-to-end test using the real router and database that fails without it. Making the smoke test itself reliable took a few rounds: progress lines, a hard time limit, the device log on failure, scrolling to buttons and waiting for screens.

@@ -4,7 +4,7 @@ Updated 2026-12-18 (0.6.0). Each entry says whether it is **temporary** (will be
 
 ## Verification gaps (temporary)
 
-1. **Compiled and unit-tested on Linux only.** `flutter analyze` is clean and all tests pass (TEST_REPORT run 8), but no platform binary has been built here: Android needs Gradle/Maven hosts this sandbox can't reach, and Apple/Windows builds need those operating systems. CI (`ci.yml`) and the release workflow (`release.yml`) build all four; neither has run yet. The Kotlin battery channel and the Windows minimum-size code have therefore never been compiled.
+1. **Built in CI, not yet tried on real devices.** Since 2026-12-18 GitHub Actions builds Android (APK and App Bundle), Windows, macOS and iOS (unsigned) and runs an Android emulator smoke test, all green (TEST_REPORT run 9). Nothing has run on a real phone or computer yet, so GPS, background recording, battery behaviour and desktop windows are unverified there. This workspace still can't build Android itself (its Gradle/Maven hosts are blocked).
 2. *(Resolved in run 4: `pubspec.lock` and the configured platform folders are committed.)*
 3. *(Resolved in run 4.)*
 4. *(Resolved in run 7: all spatial migrations apply and are tested on PostgreSQL 16 + PostGIS 3.4; CI installs PostGIS and fails without it. Still to do once: `supabase db reset` on Supabase's own image.)*
