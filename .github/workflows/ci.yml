@@ -11,7 +11,7 @@ jobs:
     name: Migrations + RLS tests (PostgreSQL)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # ubuntu-24.04 runners ship PostgreSQL server binaries. PostGIS is added so the
       # map privacy tests (start/end trimming, privacy zones) run too; the server
       # package is upgraded with it so both come from the same minor release.
@@ -28,7 +28,7 @@ jobs:
     name: Edge Function tests (Deno)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -39,7 +39,7 @@ jobs:
     name: GPS reference + fixtures up to date
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 tool/gps_reference/evaluate.py
       # Fails if someone changed reference.py without regenerating the fixtures.
       - run: python3 tool/gps_reference/make_fixtures.py && git diff --exit-code test/gps/fixtures
@@ -48,7 +48,7 @@ jobs:
     name: Analyze + test (Flutter stable)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3
@@ -71,8 +71,8 @@ jobs:
     needs: flutter
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -87,7 +87,7 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build
       - run: flutter build apk --debug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: goti-android-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
@@ -98,7 +98,7 @@ jobs:
     needs: flutter
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3
@@ -113,7 +113,7 @@ jobs:
     needs: flutter
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3

@@ -49,7 +49,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: version
         name: Version from pubspec.yaml (must match the tag)
         run: |
@@ -92,7 +92,7 @@ jobs:
       - run: flutter pub get
       - name: Check the configuration (same rules as the app)
         run: dart run tool/check_release_config.dart env/release.json ${{ env.STORE_BUILD == 'true' && '--store' || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-config
           path: env/release.json
@@ -105,12 +105,12 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           name: release-config
           path: env
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -165,7 +165,7 @@ jobs:
             cp build/app/outputs/bundle/release/app-release.aab "out/goti-$VERSION-android.aab"
           fi
           (cd build/symbols && zip -qr "../../out/goti-$VERSION-android-symbols.zip" android)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: goti-android
           path: out/*
@@ -178,8 +178,8 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           name: release-config
           path: env
@@ -196,7 +196,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "out/goti-$env:VERSION-windows-x64.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: goti-windows
           path: out/*
@@ -209,8 +209,8 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           name: release-config
           path: env
@@ -228,7 +228,7 @@ jobs:
           mkdir -p out
           ditto -c -k --keepParent build/macos/Build/Products/Release/GOTI.app "out/goti-$VERSION-macos-unsigned.zip"
           ditto -c -k --keepParent build/ios/iphoneos/Runner.app "out/goti-$VERSION-ios-unsigned.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: goti-apple
           path: out/*
@@ -241,13 +241,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -285,8 +285,8 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           pattern: goti-*
           path: out
