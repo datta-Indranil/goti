@@ -95,6 +95,18 @@ Reading an obfuscated Android stack trace:
 flutter symbolize -i stacktrace.txt -d symbols/android/app.android-arm64.symbols
 ```
 
+### Test builds for phones
+
+Run **Release candidate** with **test_release** ticked (and **store** not ticked). Besides the usual artifacts, the run creates a GitHub **pre-release** named `test-<version>.<run number>` with three Android APKs, downloadable on a phone without signing in to GitHub:
+
+| File | For |
+|---|---|
+| `goti-<version>-android-arm64-test-signed.apk` | Most phones (64-bit ARM), about a third of the universal size |
+| `goti-<version>-android-32bit-test-signed.apk` | Older 32-bit phones |
+| `goti-<version>-android-test-signed.apk` | Any phone (universal, largest) |
+
+The repository is public, so anyone with the link can download these. They are signed with a test key: a store build later can't update over them, so testers export their rides and uninstall first. Delete old test pre-releases from the Releases page when they are no longer needed.
+
 ## 4. Local release builds (without CI)
 
 Android release builds need **JDK 21**: the Android lint that runs during a release build crashes on JDK 17 (`NoSuchMethodError: List.removeLast()`, found in the first CI release run). Debug builds work on 17.
