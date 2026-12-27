@@ -4,7 +4,13 @@ on:
   push:
   pull_request:
   # The release workflow runs these checks before building release candidates.
+  # It builds every platform itself, so it skips the debug builds here; that
+  # also keeps an Android release from waiting for a free macOS runner.
   workflow_call:
+    inputs:
+      skip_platform_builds:
+        type: boolean
+        default: false
 
 jobs:
   database:
@@ -69,6 +75,8 @@ jobs:
   build-android:
     name: Build Android APK (debug)
     needs: flutter
+    # Push and pull request runs have no inputs (null != true), so they build.
+    if: inputs.skip_platform_builds != true
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -96,6 +104,8 @@ jobs:
   build-windows:
     name: Build Windows (debug)
     needs: flutter
+    # Push and pull request runs have no inputs (null != true), so they build.
+    if: inputs.skip_platform_builds != true
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -111,6 +121,8 @@ jobs:
   build-apple:
     name: Build macOS + iOS (debug, unsigned)
     needs: flutter
+    # Push and pull request runs have no inputs (null != true), so they build.
+    if: inputs.skip_platform_builds != true
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v5

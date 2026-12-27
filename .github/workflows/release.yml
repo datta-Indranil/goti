@@ -48,6 +48,8 @@ env:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
+    with:
+      skip_platform_builds: true
 
   prepare:
     name: Version and configuration
