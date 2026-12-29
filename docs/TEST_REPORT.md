@@ -169,7 +169,8 @@ PostGIS is now installed in the workspace, so for the first time **all migration
 | Planner editing | ✅ names through undo/reverse/loop; removing a middle point routes only the new gap; removing an end keeps the other leg; straight stays straight; moving re-plans both sides; stale answers ignored |
 | Planner screen | ✅ search → result → point with name and camera move; coordinates; cross-hair add (map taps off meanwhile); move point 2 under the cross-hair; remove point 1; start from my location; denied explained |
 | Release config | ✅ default test build (FOSSGIS Valhalla + Photon) passes; http geocoder refused |
-| Emulator smoke test | Extended: opens the planner, adds a point from typed coordinates, opens and cancels the cross-hair (no network needed). Result in TEST_REPORT once CI runs |
+| Emulator smoke test | ✅ Extended and passing (run 52470497888): opens the planner, adds a point from typed coordinates, opens and cancels the cross-hair (no network needed) |
+| Builds | ✅ Android (APK, App Bundle, per-CPU APKs), Windows; test pre-release `test-0.6.1.13` published |
 
 Bug found while writing the tests: a one-shot location request waited for the location stream to finish cancelling before answering. Harmless on phones, but it could hold the answer back; it no longer waits.
 
