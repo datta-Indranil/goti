@@ -50,4 +50,27 @@ void main() {
       contains(contains('PRIVACY_CONTACT')),
     );
   });
+
+  test('the default test build (public routing and search) passes', () {
+    final defaults = {
+      ...good,
+      'SUPABASE_URL': '',
+      'SUPABASE_PUBLISHABLE_KEY': '',
+      'ROUTING_PROVIDER': 'valhalla',
+      'ROUTING_BASE_URL': 'https://valhalla1.openstreetmap.de',
+      'GEOCODER_BASE_URL': 'https://photon.komoot.io',
+    };
+    expect(checkReleaseConfig(defaults, store: false), isEmpty);
+    expect(
+      checkReleaseConfig({
+        ...defaults,
+        'GEOCODER_BASE_URL': 'http://photon.example',
+      }, store: false),
+      contains(contains('GEOCODER_BASE_URL must use https')),
+    );
+    expect(
+      checkReleaseConfig({...defaults, 'ROUTING_BASE_URL': ''}, store: false),
+      contains(contains('ROUTING_BASE_URL')),
+    );
+  });
 }

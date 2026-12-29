@@ -26,7 +26,7 @@ GOTI does not collect your contacts, advertising identifiers or usage analytics.
 
 ## Location
 
-GOTI uses your location only while you record a ride, and to show your position on a map after you tap the location button. While recording, the system shows that location is in use (a notification on Android, the location indicator on iPhone and iPad). GOTI does not collect location at any other time.
+GOTI uses your location only while you record a ride, to show your position on a map after you tap the location button, and once to set a route's start when you tap "Start from my location" or "Your location". While recording, the system shows that location is in use (a notification on Android, the location indicator on iPhone and iPad). GOTI does not collect location at any other time.
 
 ## Who can see your rides
 
@@ -40,7 +40,8 @@ Only to provide the app: to record and analyse your rides, keep your devices in 
 
 - Supabase stores account data (database, sign-in, file storage and server functions) in a region chosen by the operator.
 - Map images come from the map provider (by default OpenFreeMap). It sees your IP address and the map area you view, not your account.
-- When you plan a route, the points you tap are sent through GOTI's server to openrouteservice (HeiGIT gGmbH, Germany), or to a Valhalla server chosen by the operator. They receive the points, not who you are.
+- When you plan a route, its points are sent to the routing service: by default the public Valhalla server of FOSSGIS e.V. (Germany), or openrouteservice (HeiGIT gGmbH, Germany) through GOTI's server, or another Valhalla server chosen by the operator. It receives the points and your IP address, not who you are.
+- When you search for a place, what you type and the centre of the map you are looking at are sent to the place search service: by default the public Photon server of komoot GmbH (Germany), or one chosen by the operator. It receives the search and your IP address, not who you are, and never your own position. Coordinates you paste are read on your device and not sent.
 - Sign-in codes and password resets are sent by email through the operator's email provider.
 
 ## How long data is kept

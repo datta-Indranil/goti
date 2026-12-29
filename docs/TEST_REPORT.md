@@ -155,6 +155,24 @@ PostGIS is now installed in the workspace, so for the first time **all migration
 - **The offline message promised "your changes are kept on this device"** for likes and comments, which are not queued. Community actions say "try again when you're connected" instead.
 - **The iOS photo-library permission text mentioned only profile pictures.**
 
+## Run 10 — 2026-12-29 (0.6.1 test build: planner search, exact points, routing default)
+
+| Suite | Result |
+|---|---|
+| `flutter analyze` / `dart format` | ✅ No issues / clean |
+| `flutter test` | ✅ **489 pass**, 30 skipped (screenshot renders) |
+| Coordinates parser | ✅ decimal (comma or space, decimal commas), N/S/E/W before or after, degrees-minutes-seconds; rejects names, half pairs, out-of-range values and minutes ≥ 60 |
+| Photon client | ✅ request shape (English names, map-centre bias rounded to ~10 m, User-Agent), parsing incl. duplicates and broken features, Bengali text as UTF-8, readable errors for 429/5xx/garbage/offline |
+| Search-as-you-type | ✅ waits 450 ms and sends only the last query, nothing under 3 letters, coordinates without a request, cache per ~10 km area, late answers dropped, "off in this build" without a geocoder |
+| One-shot position | ✅ first fix ≤ 30 m or best within the time limit; denied / timed out reported |
+| Valhalla politeness | ✅ User-Agent on every request; three requests go out at 0 s, 1 s, 2 s (fake clock) |
+| Planner editing | ✅ names through undo/reverse/loop; removing a middle point routes only the new gap; removing an end keeps the other leg; straight stays straight; moving re-plans both sides; stale answers ignored |
+| Planner screen | ✅ search → result → point with name and camera move; coordinates; cross-hair add (map taps off meanwhile); move point 2 under the cross-hair; remove point 1; start from my location; denied explained |
+| Release config | ✅ default test build (FOSSGIS Valhalla + Photon) passes; http geocoder refused |
+| Emulator smoke test | Extended: opens the planner, adds a point from typed coordinates, opens and cancels the cross-hair (no network needed). Result in TEST_REPORT once CI runs |
+
+Bug found while writing the tests: a one-shot location request waited for the location stream to finish cancelling before answering. Harmless on phones, but it could hold the answer back; it no longer waits.
+
 ## Run 9 — 2026-12-18/19 (first runs on GitHub Actions, repository datta-Indranil/goti)
 
 The first time the code ran outside this workspace. Everything below ran on GitHub's hosted runners.

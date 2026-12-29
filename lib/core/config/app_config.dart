@@ -33,7 +33,12 @@ class AppConfig {
     this.routingBaseUrl = '',
     this.offlineMapDownloads = false,
     this.privacyContact = '',
+    this.geocoderBaseUrl = '',
   });
+
+  /// The public Photon instance run by komoot: free, no key, fair use only
+  /// ("extensive usage will be throttled"). Self-host Photon for more.
+  static const publicPhotonUrl = 'https://photon.komoot.io';
 
   factory AppConfig.fromEnvironment() => AppConfig(
     supabaseUrl: const String.fromEnvironment('SUPABASE_URL'),
@@ -50,6 +55,10 @@ class AppConfig {
     routingBaseUrl: const String.fromEnvironment('ROUTING_BASE_URL'),
     offlineMapDownloads: const bool.fromEnvironment('OFFLINE_MAP_DOWNLOADS'),
     privacyContact: const String.fromEnvironment('PRIVACY_CONTACT'),
+    geocoderBaseUrl: const String.fromEnvironment(
+      'GEOCODER_BASE_URL',
+      defaultValue: publicPhotonUrl,
+    ),
   );
 
   final String supabaseUrl;
@@ -71,6 +80,12 @@ class AppConfig {
   /// builds by the release workflow.
   final String privacyContact;
 
+  /// Base URL of a Photon geocoder for place search (by name or address).
+  /// Empty turns place search off; coordinates can still be typed.
+  final String geocoderBaseUrl;
+
+  bool get hasPlaceSearch => geocoderBaseUrl.trim().isNotEmpty;
+
   /// True when both Supabase values are present. Without them GOTI runs in
   /// guest (local-only) mode.
   bool get hasBackend =>
@@ -90,6 +105,17 @@ class AppConfig {
       } else if (r.scheme != 'https' &&
           (isReleaseBuild || !_localHosts.contains(r.host))) {
         problems.add('ROUTING_BASE_URL must use https.');
+      }
+    }
+
+    final g = geocoderBaseUrl.trim();
+    if (g.isNotEmpty) {
+      final u = Uri.tryParse(g);
+      if (u == null || !u.hasScheme || u.host.isEmpty) {
+        problems.add('GEOCODER_BASE_URL is not a valid URL.');
+      } else if (u.scheme != 'https' &&
+          (isReleaseBuild || !_localHosts.contains(u.host))) {
+        problems.add('GEOCODER_BASE_URL must use https.');
       }
     }
 

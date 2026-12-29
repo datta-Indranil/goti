@@ -55,6 +55,7 @@ class PlannerLeg {
 class PlannerState {
   const PlannerState({
     this.waypoints = const [],
+    this.names = const [],
     this.legs = const [],
     this.options = const RouteOptions(),
     this.straightLines = false,
@@ -62,6 +63,9 @@ class PlannerState {
   });
 
   final List<GeoPoint> waypoints;
+
+  /// A name per waypoint when it came from place search, else null.
+  final List<String?> names;
 
   /// One per gap between consecutive waypoints.
   final List<PlannerLeg> legs;
@@ -93,13 +97,18 @@ class PlannerState {
       if (l.result != null) l.result!.points,
   ];
 
+  /// The name of waypoint [i], if it has one.
+  String? nameAt(int i) => i < names.length ? names[i] : null;
+
   PlannerState copyWith({
     List<GeoPoint>? waypoints,
+    List<String?>? names,
     List<PlannerLeg>? legs,
     RouteOptions? options,
     bool? straightLines,
   }) => PlannerState(
     waypoints: waypoints ?? this.waypoints,
+    names: names ?? this.names,
     legs: legs ?? this.legs,
     options: options ?? this.options,
     straightLines: straightLines ?? this.straightLines,
@@ -128,34 +137,90 @@ class RoutePlanner extends Notifier<PlannerState> {
       : 'R|${a.lat},${a.lon}|${b.lat},${b.lon}|${o.profile.name}|'
             '${o.avoidHills}|${o.preferQuietRoads}';
 
+  List<String?> get _names => [
+    for (var i = 0; i < state.waypoints.length; i++) state.nameAt(i),
+  ];
+
+  /// Adds a point at the end; [name] when it came from place search.
   /// Returns false when the plan already has [maxWaypoints].
-  bool addWaypoint(GeoPoint p) {
+  bool addWaypoint(GeoPoint p, {String? name}) {
     if (state.waypoints.length >= maxWaypoints) return false;
     final waypoints = [...state.waypoints, GeoPoint(p.lat, p.lon)];
+    final names = [..._names, name];
     final legs = [...state.legs];
     if (waypoints.length >= 2) {
       legs.add(PlannerLeg(loading: true, straight: state.straightLines));
     }
-    state = state.copyWith(waypoints: waypoints, legs: legs);
+    state = state.copyWith(waypoints: waypoints, names: names, legs: legs);
     if (legs.isNotEmpty) _computeLeg(legs.length - 1);
     return true;
+  }
+
+  /// Takes out any point. The points either side are joined by a new leg,
+  /// drawn straight only if both legs it replaces were straight.
+  void removeWaypoint(int i) {
+    final w = state.waypoints;
+    if (i < 0 || i >= w.length) return;
+    final waypoints = [...w]..removeAt(i);
+    final names = _names..removeAt(i);
+    final legs = [...state.legs];
+    int? recompute;
+    if (legs.isEmpty) {
+      // A single point: nothing to join.
+    } else if (i == 0) {
+      legs.removeAt(0);
+    } else if (i == w.length - 1) {
+      legs.removeLast();
+    } else {
+      final straight = legs[i - 1].straight && legs[i].straight;
+      legs
+        ..removeAt(i)
+        ..[i - 1] = PlannerLeg(loading: true, straight: straight);
+      recompute = i - 1;
+    }
+    state = state.copyWith(waypoints: waypoints, names: names, legs: legs);
+    if (recompute != null) _computeLeg(recompute);
+  }
+
+  /// Puts point [i] somewhere else, keeping its place in the order. The legs
+  /// on either side are planned again. A name from search no longer applies
+  /// unless a new one is given.
+  void moveWaypoint(int i, GeoPoint p, {String? name}) {
+    final w = state.waypoints;
+    if (i < 0 || i >= w.length) return;
+    final waypoints = [...w]..[i] = GeoPoint(p.lat, p.lon);
+    final names = _names..[i] = name;
+    final legs = [...state.legs];
+    final touched = [if (i > 0) i - 1, if (i < legs.length) i];
+    for (final l in touched) {
+      legs[l] = PlannerLeg(loading: true, straight: legs[l].straight);
+    }
+    state = state.copyWith(waypoints: waypoints, names: names, legs: legs);
+    touched.forEach(_computeLeg);
   }
 
   void undo() {
     if (state.waypoints.isEmpty) return;
     state = state.copyWith(
       waypoints: state.waypoints.sublist(0, state.waypoints.length - 1),
+      names: _names.sublist(0, state.waypoints.length - 1),
       legs: state.legs.isEmpty
           ? const []
           : state.legs.sublist(0, state.legs.length - 1),
     );
   }
 
-  void clear() => state = state.copyWith(waypoints: const [], legs: const []);
+  void clear() => state = state.copyWith(
+    waypoints: const [],
+    names: const [],
+    legs: const [],
+  );
 
   /// Back to the start, as the last waypoint.
   void closeLoop() {
-    if (state.waypoints.length >= 2) addWaypoint(state.waypoints.first);
+    if (state.waypoints.length >= 2) {
+      addWaypoint(state.waypoints.first, name: state.nameAt(0));
+    }
   }
 
   /// Rides the plan the other way. Legs are routed again: one-way streets
@@ -164,6 +229,7 @@ class RoutePlanner extends Notifier<PlannerState> {
     if (state.waypoints.length < 2) return;
     state = state.copyWith(
       waypoints: state.waypoints.reversed.toList(),
+      names: _names.reversed.toList(),
       legs: [
         for (final l in state.legs.reversed)
           PlannerLeg(loading: true, straight: l.straight),

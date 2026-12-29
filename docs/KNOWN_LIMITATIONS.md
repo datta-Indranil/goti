@@ -56,6 +56,9 @@ Updated 2026-12-18 (0.6.0). Each entry says whether it is **temporary** (will be
     - Store screenshots are not made yet: they should come from the device runs, not from test renders.
     - iOS background recording has not been tested on an iPhone (Feature 2 asks for it); it is in the device matrix.
 
+15. **0.6.1: public routing and place search.** Builds without their own servers use the public FOSSGIS Valhalla server for routing and komoot's public Photon server for place search. Both are free for fair use with no guarantee of availability or speed; heavy use gets throttled or blocked. GOTI identifies itself, spaces routing requests a second apart and waits for a pause in typing, but a larger user base needs its own servers (MAPS_ROUTING_AND_COSTS.md §2, §2a). Search results depend on OpenStreetMap: small shops or new roads in Bangladesh may be missing. Neither service has been tried from a phone yet.
+16. **Community needs a Supabase project.** The code is complete and tested against a local PostgreSQL, but the test builds have no server, so Community shows "No server in this build". Setting one up takes a Supabase account and the "Deploy backend" workflow (RELEASE.md, Server). That workflow has not run against a real project yet.
+
 ## Feature gaps (temporary)
 
 - **Route discovery** (finding other people's routes, Feature 6) is not built. Planned routes are private, and sharing them would need the same start/end trimming as rides.

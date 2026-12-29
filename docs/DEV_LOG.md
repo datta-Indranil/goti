@@ -160,3 +160,17 @@ The Android build hosts (Google Maven, Gradle distributions, Maven Central) are 
 Pushed to github.com/datta-Indranil/goti (public, so Actions minutes are free). The database, Edge Function, GPS reference and Flutter jobs passed on the first run; Windows and Apple builds too. Android needed compileSdk 37 (a plugin requirement) and JDK 21 (release lint). One run failed on a Maven Central 429, so Gradle downloads are now cached.
 
 The emulator smoke test was the most valuable part: the first time the real app ran on Android, it found two bugs no host test had covered. With animations turned off (as on the CI emulator, and for people who use that accessibility setting) onboarding's Next threw; and "Use without an account" didn't leave Sign in, because guests may stay on auth screens and the tap's navigation raced the preferences stream. The guest fix lives in the router (on the gate change), with an end-to-end test using the real router and database that fails without it. Making the smoke test itself reliable took a few rounds: progress lines, a hard time limit, the device log on failure, scrolling to buttons and waiting for screens.
+
+## Session 9 — 2026-12-29: planner you can steer; path to Community (0.6.1)
+
+The owner tried the Android test build: no Community, and route planning had no way to type a place or put a point exactly where intended.
+
+**Community** was never missing from the code; the test builds simply have no server, and the screen says so. What was missing was an easy way to get a server. A "Deploy backend" workflow now does the whole Supabase setup from GitHub (link, migrations, auth email settings, functions), so the owner only creates the project and pastes three settings.
+
+**Planning.** Decisions:
+- Place search with Photon rather than Nominatim: Nominatim's public policy forbids search-as-you-type. Photon's public server is fair use, so the client debounces, needs three letters and caches per area; operators can self-host.
+- Coordinates are parsed on the device (Google Maps copies "lat, lon"; people also paste N/E and DMS), so they work with search off and send nothing.
+- Exact placement with a cross-hair at the map centre rather than dragging markers: a fingertip covers the spot it is placing, while a cross-hair plus zoom shows exactly where the point lands.
+- No automatic reverse geocoding of tapped points: it would send every planned point to a second service for a label. Points show coordinates unless they came from search.
+- Routing: builds without a server used to fall back to straight lines. They now use the public FOSSGIS Valhalla server by default (release workflow), with GOTI's User-Agent and one request a second as its policy asks.
+

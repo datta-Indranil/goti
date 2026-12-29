@@ -95,3 +95,51 @@ final myLocationProvider =
     NotifierProvider<MyLocationController, MyLocationState>(
       MyLocationController.new,
     );
+
+/// The result of asking for one position.
+class CurrentPosition {
+  const CurrentPosition.found(GeoPoint this.point, {this.accuracyM})
+    : access = LocationAccess.granted;
+  const CurrentPosition.failed(this.access) : point = null, accuracyM = null;
+
+  final GeoPoint? point;
+  final double? accuracyM;
+  final LocationAccess access;
+
+  /// Access was given but no fix came in time (indoors, GPS warming up).
+  bool get timedOut => point == null && access == LocationAccess.granted;
+}
+
+/// One position, for "start from my location" in the planner, after the
+/// user tapped it. Waits for a fix of [goodEnoughM] or better, or uses the
+/// best fix seen when [timeout] runs out. Nothing is stored.
+Future<CurrentPosition> currentPosition(
+  LocationSource source, {
+  Duration timeout = const Duration(seconds: 20),
+  double goodEnoughM = 30,
+}) async {
+  final access = await source.ensureAccess();
+  if (access != LocationAccess.granted) return CurrentPosition.failed(access);
+
+  GpsFix? best;
+  final done = Completer<void>();
+  final sub = source.previewFixes().listen((f) {
+    final acc = f.horizontalAccuracy ?? double.infinity;
+    if (best == null || acc < (best!.horizontalAccuracy ?? double.infinity)) {
+      best = f;
+    }
+    if (acc <= goodEnoughM && !done.isCompleted) done.complete();
+  });
+  try {
+    await done.future.timeout(timeout, onTimeout: () {});
+  } finally {
+    // Not awaited: stopping location updates needn't hold up the answer.
+    unawaited(sub.cancel());
+  }
+  final b = best;
+  if (b == null) return const CurrentPosition.failed(LocationAccess.granted);
+  return CurrentPosition.found(
+    GeoPoint(b.latitude, b.longitude),
+    accuracyM: b.horizontalAccuracy,
+  );
+}

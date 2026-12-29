@@ -33,11 +33,17 @@ Phase 4 implements (`ROUTING_PROVIDER`):
 
 | Value | How | Key | Limits |
 |---|---|---|---|
-| `goti` (default) | App → Supabase Edge Function `route` → openrouteservice `POST /v2/directions/{profile}/geojson` with `elevation: true` | `ORS_API_KEY`, a function secret; never in the app | Per user: 20 a minute, 300 a day (`public.take_routing_quota`). Needs a signed-in user. The free ORS plan's 2,000 requests a day are shared by everyone, so this suits development and a small beta |
-| `valhalla` | App → `ROUTING_BASE_URL/route`, bicycle costing (`bicycle_type`, `use_hills`, `use_roads`), `elevation_interval` 30 m | none | Whatever the self-hosted server allows |
+| `goti` | App → Supabase Edge Function `route` → openrouteservice `POST /v2/directions/{profile}/geojson` with `elevation: true` | `ORS_API_KEY`, a function secret; never in the app | Per user: 20 a minute, 300 a day (`public.take_routing_quota`). Needs a signed-in user. The free ORS plan's 2,000 requests a day are shared by everyone, so this suits development and a small beta |
+| `valhalla` (release default since 0.6.1) | App → `ROUTING_BASE_URL/route`, bicycle costing (`bicycle_type`, `use_hills`, `use_roads`), `elevation_interval` 30 m. Unset variables in the release workflow mean the public FOSSGIS server `https://valhalla1.openstreetmap.de` | none | FOSSGIS fair use: at most 1 request per second, identify the app, credit it, no heavy use. GOTI sends its User-Agent and spaces its requests a second apart. Fine for testing and a small group; a growing user base needs its own Valhalla or `goti` + openrouteservice |
 | `none` | Straight, labelled segments only | — | — |
 
-The app routes each gap between waypoints separately and caches the results, so adding a point costs one request. Neither engine has been called live from this project yet (KNOWN_LIMITATIONS 10).
+The app routes each gap between waypoints separately and caches the results, so adding a point costs one request; moving a point costs two, removing one costs at most one. Neither engine has been called live from this project's tests (KNOWN_LIMITATIONS 10); the 0.6.1 test build calls the FOSSGIS server from phones.
+
+### 2a. Place search (configurable: `GEOCODER_BASE_URL`, since 0.6.1)
+
+The planner's search box finds places by name with **Photon** (OpenStreetMap data, Apache-2.0, built for search-as-you-type). Default: the public instance `https://photon.komoot.io` run by komoot, free for fair use without a key ("extensive usage will be throttled"; no availability guarantee). GOTI waits 450 ms after the last keystroke, needs 3 letters, caches answers per area and sends its User-Agent. Results are ranked near the map centre. Coordinates ("23.7465, 90.3760", N/E forms, degrees-minutes-seconds) are read on the device and never sent.
+
+Nominatim's public server was not chosen: its policy forbids search-as-you-type. For more users, self-host Photon (one Java process; GraphHopper publishes weekly database dumps) and set `GEOCODER_BASE_URL`. An empty value turns name search off; coordinates still work.
 
 ## 3. Supabase free plan (checked 2026-12-11)
 

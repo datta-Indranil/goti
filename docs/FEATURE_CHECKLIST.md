@@ -1,6 +1,6 @@
 # Feature Completion Checklist
 
-_Updated 2026-12-18 for 0.6.0 (Phase 6 release candidate)._
+_Updated 2026-12-29 for 0.6.1 (test build)._
 
 Checked against PART 5 of the master prompt, item by item. Statuses:
 
@@ -76,7 +76,10 @@ Checked against PART 5 of the master prompt, item by item. Statuses:
 | Item | Status | Note |
 |---|---|---|
 | Interactive map, current location (on request) | Built, device check pending | MapLibre, OpenFreeMap tiles by default; configurable |
-| Route planning by tapping points, real routing engine | Built, live check pending | openrouteservice through GOTI's server (key never in the app) or self-hosted Valhalla |
+| Route planning by tapping points, real routing engine | Built, live check pending | Default since 0.6.1: the public FOSSGIS Valhalla server (fair use, no key). Or openrouteservice through GOTI's server (key never in the app), or your own Valhalla |
+| Find a place by name or coordinates (0.6.1) | Built, live check pending | Photon search (public komoot server by default), ranked near the map; coordinates in decimal, N/E and DMS forms read on the device |
+| Start from my location (0.6.1) | Built, device check pending | One fix after a tap, with the reason shown when it can't |
+| Exact points; move or remove any point (0.6.1) | Built, device check pending | Cross-hair at the map centre; points listed with names; only neighbouring legs are re-planned |
 | Saved routes, import, export (GPX) | Built | Synced between devices |
 | Distance, elevation profile, difficulty estimate | Built | Difficulty is a heuristic, labelled as such |
 | Bangladesh and international OSM data | Built | Any OSM-based provider; no region lock |

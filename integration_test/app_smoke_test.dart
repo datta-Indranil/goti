@@ -99,6 +99,25 @@ void main() {
         expect(tester.takeException(), isNull, reason: tab);
       }
 
+      // The route planner, without network: coordinates are read on the
+      // device, so this works offline and calls no public service.
+      step('open the route planner');
+      await tester.tap(find.text('Explore').last);
+      await pumpFor(tester, const Duration(seconds: 2));
+      await tapOn(tester, find.text('Plan a route'));
+      final search = find.byType(TextField).first;
+      await waitFor(tester, search);
+      await tester.tap(search);
+      await tester.enterText(search, '23.7465, 90.3760');
+      await pumpFor(tester, const Duration(seconds: 1));
+      await tapOn(tester, find.text('23.74650, 90.37600'));
+      await waitFor(tester, find.text('Start'));
+      await tapOn(tester, find.byTooltip('Place a point exactly'));
+      await waitFor(tester, find.text('Add point here'));
+      await tapOn(tester, find.text('Cancel'));
+      expect(tester.takeException(), isNull);
+      await tapOn(tester, find.byTooltip('Back'));
+
       await tester.tap(find.text('Profile').last);
       await pumpFor(tester, const Duration(seconds: 2));
       step('open Settings');

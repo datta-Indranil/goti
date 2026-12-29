@@ -2,6 +2,21 @@
 
 Newest first. Each version heading starts with `## <version>` because the release workflow copies that section into the draft GitHub release.
 
+## 0.6.1 — 2026-12-29
+
+Test build: route planning you can steer, and a path to Community.
+
+**New**
+- Route planner search: type a place name (English or Bangla) or paste coordinates (23.7465, 90.3760; N/E forms; degrees-minutes-seconds). Results are ranked near the map; coordinates are read on the phone.
+- Start from my location: one GPS fix for the first point, after you tap it. Not tracked or saved separately.
+- Place a point exactly: a cross-hair in the middle of the map; move the map, zoom in, tap "Add point here".
+- Every point is listed with its name or coordinates and can be moved (cross-hair) or removed, not only the last one. Only the legs next to a change are planned again.
+- Routes follow roads in builds without GOTI's own server, through the public FOSSGIS Valhalla server (GOTI identifies itself and keeps to one request a second).
+- "Deploy backend" workflow: sets up a Supabase project (migrations, sign-in email settings, server functions), which turns on accounts, sync and Community.
+
+**Privacy**
+- The privacy policy now names the place search service and what it receives (what you type and the map centre, never your position).
+
 ## 0.6.0 — 2026-12-18
 
 Release candidate (Phase 6). Not yet built on a device or published.

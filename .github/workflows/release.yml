@@ -9,7 +9,9 @@
 #
 # Repository variables (Settings > Secrets and variables > Actions > Variables):
 #   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, TILE_STYLE_URL, ROUTING_PROVIDER,
-#   ROUTING_BASE_URL, OFFLINE_MAP_DOWNLOADS, PRIVACY_CONTACT
+#   ROUTING_BASE_URL, GEOCODER_BASE_URL, OFFLINE_MAP_DOWNLOADS, PRIVACY_CONTACT
+# Unset, routing uses the public FOSSGIS Valhalla server and place search the
+# public Photon server: both free for fair use, no keys (MAPS_ROUTING_AND_COSTS.md).
 # Secrets (only for builds the stores accept):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
 #   ANDROID_KEY_PASSWORD
@@ -75,6 +77,7 @@ jobs:
           TILE_STYLE_URL: ${{ vars.TILE_STYLE_URL }}
           ROUTING_PROVIDER: ${{ vars.ROUTING_PROVIDER }}
           ROUTING_BASE_URL: ${{ vars.ROUTING_BASE_URL }}
+          GEOCODER_BASE_URL: ${{ vars.GEOCODER_BASE_URL }}
           OFFLINE_MAP_DOWNLOADS: ${{ vars.OFFLINE_MAP_DOWNLOADS }}
           PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
         run: |
@@ -85,8 +88,12 @@ jobs:
               "SUPABASE_URL": env("SUPABASE_URL", ""),
               "SUPABASE_PUBLISHABLE_KEY": env("SUPABASE_PUBLISHABLE_KEY", ""),
               "TILE_STYLE_URL": env("TILE_STYLE_URL") or "https://tiles.openfreemap.org/styles/liberty",
-              "ROUTING_PROVIDER": env("ROUTING_PROVIDER") or "goti",
-              "ROUTING_BASE_URL": env("ROUTING_BASE_URL", ""),
+              # No routing chosen: the public FOSSGIS Valhalla server, so
+              # routes follow roads even without GOTI's own server.
+              "ROUTING_PROVIDER": env("ROUTING_PROVIDER") or "valhalla",
+              "ROUTING_BASE_URL": env("ROUTING_BASE_URL")
+                  or ("" if env("ROUTING_PROVIDER") else "https://valhalla1.openstreetmap.de"),
+              "GEOCODER_BASE_URL": env("GEOCODER_BASE_URL") or "https://photon.komoot.io",
               "OFFLINE_MAP_DOWNLOADS": (env("OFFLINE_MAP_DOWNLOADS") or "false") == "true",
               "PRIVACY_CONTACT": env("PRIVACY_CONTACT", ""),
           }

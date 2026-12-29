@@ -27,6 +27,7 @@ List<String> checkReleaseConfig(
         json['OFFLINE_MAP_DOWNLOADS'] == true ||
         json['OFFLINE_MAP_DOWNLOADS'] == 'true',
     privacyContact: str('PRIVACY_CONTACT'),
+    geocoderBaseUrl: str('GEOCODER_BASE_URL'),
   );
   final problems = config.validate(isReleaseBuild: true);
   final tiles = Uri.tryParse(config.tileStyleUrl);

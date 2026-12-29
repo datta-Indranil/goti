@@ -23,6 +23,7 @@ class MapSpec {
     this.markers = const [],
     this.myLocation,
     this.onTap,
+    this.onCameraIdle,
     this.fitTo = const [],
     this.semanticLabel = 'Map',
   });
@@ -37,6 +38,9 @@ class MapSpec {
   /// The user's position, when they asked to show it.
   final Stream<UserLocation>? myLocation;
   final void Function(GeoPoint point)? onTap;
+
+  /// The centre of the map once it stops moving (and when it first shows).
+  final void Function(GeoPoint center)? onCameraIdle;
 
   /// Points the camera should show when they change.
   final List<GeoPoint> fitTo;
@@ -95,6 +99,13 @@ class _GotiMapState extends State<GotiMap> {
     }
   }
 
+  void _reportCenter() {
+    final c = _controller?.camera;
+    final cb = widget.spec.onCameraIdle;
+    if (c == null || cb == null) return;
+    cb(GeoPoint(c.center.lat, c.center.lon));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.spec;
@@ -117,7 +128,9 @@ class _GotiMapState extends State<GotiMap> {
         onStyleLoaded: (_) {
           _styleReady = true;
           _fit();
+          _reportCenter();
         },
+        onCameraMoveEnd: s.onCameraIdle == null ? null : (_) => _reportCenter(),
         onClick: s.onTap == null
             ? null
             : (e) => s.onTap!(GeoPoint(e.point.lat, e.point.lon)),

@@ -4,22 +4,48 @@ import 'dart:io' show SocketException;
 
 import 'package:http/http.dart' as http;
 
+import '../../core/app_info.dart';
 import '../domain/route_math.dart';
 import '../domain/route_models.dart';
 
-/// A self-hosted Valhalla server (https://valhalla.github.io/valhalla/api/
-/// route/api-reference/). No key; bicycle costing per request.
+/// A Valhalla server (https://valhalla.github.io/valhalla/api/route/
+/// api-reference/): self-hosted, or the public FOSSGIS instance. No key;
+/// bicycle costing per request.
+///
+/// Requests carry GOTI's User-Agent and are spaced at least [minInterval]
+/// apart, as the FOSSGIS usage policy asks (at most one per second).
 class ValhallaRoutingProvider implements RoutingProvider {
-  ValhallaRoutingProvider(this._client, this.baseUrl);
+  ValhallaRoutingProvider(
+    this._client,
+    this.baseUrl, {
+    this.minInterval = const Duration(seconds: 1),
+  });
 
   final http.Client _client;
   final String baseUrl;
+  final Duration minInterval;
+
+  /// The public demo server run by FOSSGIS e.V. Fair use: at most one
+  /// request per second, no heavy use, identify the app, credit it.
+  static const fossgisUrl = 'https://valhalla1.openstreetmap.de';
+
+  /// When the next request may start.
+  Future<void> _slot = Future.value();
+
+  Future<void> _waitTurn() {
+    final mine = _slot;
+    _slot = mine.then((_) => Future<void>.delayed(minInterval));
+    return mine;
+  }
 
   /// Metres between elevation samples (the documentation recommends 30).
   static const elevationInterval = 30.0;
 
   @override
-  String get name => 'Valhalla';
+  String get name => isFossgis ? 'Valhalla (FOSSGIS)' : 'Valhalla';
+
+  bool get isFossgis =>
+      Uri.tryParse(baseUrl)?.host.endsWith('openstreetmap.de') ?? false;
 
   /// The JSON request body (public for tests).
   static Map<String, Object?> requestBody(
@@ -48,12 +74,16 @@ class ValhallaRoutingProvider implements RoutingProvider {
     List<GeoPoint> waypoints,
     RouteOptions options,
   ) async {
+    await _waitTurn();
     final http.Response res;
     try {
       res = await _client
           .post(
             Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}/route'),
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': AppInfo.userAgent,
+            },
             body: jsonEncode(requestBody(waypoints, options)),
           )
           .timeout(const Duration(seconds: 20));
@@ -64,11 +94,15 @@ class ValhallaRoutingProvider implements RoutingProvider {
     } on http.ClientException catch (e) {
       throw RoutingException(RoutingFailure.offline, e.message);
     }
-    return parse(res.statusCode, res.body);
+    return parse(res.statusCode, res.body, provider: name);
   }
 
   /// Parses a Valhalla `/route` response (public for tests).
-  static RoutingResult parse(int status, String body) {
+  static RoutingResult parse(
+    int status,
+    String body, {
+    String provider = 'Valhalla',
+  }) {
     final Object? json;
     try {
       json = jsonDecode(body);
@@ -118,7 +152,7 @@ class ValhallaRoutingProvider implements RoutingProvider {
       ascentM: climb?.ascent,
       descentM: climb?.descent,
       elevation: elevation,
-      provider: 'Valhalla',
+      provider: provider,
     );
   }
 }

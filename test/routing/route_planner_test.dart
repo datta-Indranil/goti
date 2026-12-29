@@ -236,4 +236,122 @@ void main() {
       );
     },
   );
+
+  group('editing points', () {
+    const p4 = GeoPoint(23.80, 90.42);
+    RoutePlanner planner() => c.read(routePlannerProvider.notifier);
+    PlannerState state() => c.read(routePlannerProvider);
+
+    Future<void> answerAll() async {
+      for (var i = 0; i < engine.requests.length; i++) {
+        if (!engine.requests[i].$3.isCompleted) engine.answer(i);
+      }
+      await pumpEventQueue();
+    }
+
+    test('names follow their points through undo, reverse and loops', () async {
+      planner()
+        ..addWaypoint(p1, name: 'Home')
+        ..addWaypoint(p2)
+        ..addWaypoint(p3, name: 'Lake');
+      await answerAll();
+      expect(state().names, ['Home', null, 'Lake']);
+      planner().reverse();
+      expect(state().names, ['Lake', null, 'Home']);
+      planner().closeLoop();
+      expect(state().names, ['Lake', null, 'Home', 'Lake']);
+      planner().undo();
+      expect(state().names, ['Lake', null, 'Home']);
+      planner().clear();
+      expect(state().names, isEmpty);
+    });
+
+    test(
+      'removing a middle point joins its neighbours with one new leg',
+      () async {
+        planner()
+          ..addWaypoint(p1)
+          ..addWaypoint(p2)
+          ..addWaypoint(p3)
+          ..addWaypoint(p4);
+        await answerAll();
+        expect(state().legs, hasLength(3));
+        final before = engine.requests.length;
+
+        planner().removeWaypoint(1);
+        expect(state().waypoints, [p1, p3, p4]);
+        expect(state().legs, hasLength(2));
+        expect(state().legs.first.loading, isTrue);
+        expect(engine.requests.length, before + 1);
+        expect(engine.requests.last.$1, [p1, p3], reason: 'only the new gap');
+        await answerAll();
+        expect(state().route, isNotNull);
+      },
+    );
+
+    test('removing an end point just drops its leg', () async {
+      planner()
+        ..addWaypoint(p1)
+        ..addWaypoint(p2)
+        ..addWaypoint(p3);
+      await answerAll();
+      final before = engine.requests.length;
+      planner().removeWaypoint(0);
+      expect(state().waypoints, [p2, p3]);
+      expect(state().legs, hasLength(1));
+      expect(state().route, isNotNull, reason: 'the remaining leg is kept');
+      planner().removeWaypoint(1);
+      expect(state().waypoints, [p2]);
+      expect(state().legs, isEmpty);
+      expect(engine.requests.length, before, reason: 'nothing to route');
+    });
+
+    test('a removed gap of two straight legs stays straight', () async {
+      planner()
+        ..setStraightLines(true)
+        ..addWaypoint(p1)
+        ..addWaypoint(p2)
+        ..addWaypoint(p3);
+      await pumpEventQueue();
+      planner().removeWaypoint(1);
+      await pumpEventQueue();
+      expect(state().legs.single.straight, isTrue);
+      expect(engine.requests, isEmpty);
+    });
+
+    test('moving a point re-plans the legs on both sides, and drops its '
+        'search name', () async {
+      planner()
+        ..addWaypoint(p1)
+        ..addWaypoint(p2, name: 'Bridge')
+        ..addWaypoint(p3);
+      await answerAll();
+      final before = engine.requests.length;
+      planner().moveWaypoint(1, p4);
+      expect(state().waypoints, [p1, p4, p3]);
+      expect(state().names, [null, null, null]);
+      expect(engine.requests.length, before + 2);
+      expect(engine.requests[before].$1, [p1, p4]);
+      expect(engine.requests[before + 1].$1, [p4, p3]);
+      await answerAll();
+      expect(state().route, isNotNull);
+
+      planner().moveWaypoint(0, p2, name: 'Start square');
+      expect(state().names.first, 'Start square');
+      expect(engine.requests.length, before + 3, reason: 'one leg at an end');
+    });
+
+    test('an answer for a gap that changed meanwhile is ignored', () async {
+      planner()
+        ..addWaypoint(p1)
+        ..addWaypoint(p2);
+      planner().moveWaypoint(1, p3);
+      engine.answer(0); // for p1→p2, no longer a gap
+      await pumpEventQueue();
+      expect(state().legs.single.result, isNull);
+      engine.answer(1);
+      await pumpEventQueue();
+      expect(state().legs.single.result!.points.last.lat, p3.lat);
+    });
+  });
 }

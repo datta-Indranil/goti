@@ -23,8 +23,9 @@ Settings › Secrets and variables › Actions › **Variables** (not secrets: t
 | `SUPABASE_URL` | `https://xyz.supabase.co` | empty = guest-only build |
 | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | the publishable/anon key only; secret keys are refused |
 | `TILE_STYLE_URL` | `https://tiles.openfreemap.org/styles/liberty` | default when empty |
-| `ROUTING_PROVIDER` | `goti` | `goti`, `valhalla` or `none` |
-| `ROUTING_BASE_URL` | | Valhalla only, https |
+| `ROUTING_PROVIDER` | `valhalla` | `goti`, `valhalla` or `none`. Empty = `valhalla` with the public FOSSGIS server |
+| `ROUTING_BASE_URL` | `https://valhalla1.openstreetmap.de` | Valhalla only, https. Empty with an empty provider = the FOSSGIS server |
+| `GEOCODER_BASE_URL` | `https://photon.komoot.io` | place search (Photon), https. Empty = the public komoot server |
 | `OFFLINE_MAP_DOWNLOADS` | `false` | only for tile providers that allow bulk downloads |
 | `PRIVACY_CONTACT` | `privacy@example.org` | shown in the privacy policy; required for store builds |
 
@@ -60,14 +61,21 @@ The workflow builds both **unsigned**, which proves they compile and lets you in
 
 The workflow produces a zip of the release folder, which runs on 64-bit Windows 10/11 (maps need a Vulkan 1.1 driver). For the Microsoft Store, package it as MSIX (for example with the `msix` pub package or Microsoft's MSIX Packaging Tool) and submit it; the Store signs it. To distribute outside the Store without SmartScreen warnings, sign the executable or MSIX with a code-signing certificate.
 
-### Server (Supabase)
+### Server (Supabase): accounts, sync and Community
 
-Before real users:
+Without a server, GOTI works as a guest app: recording, history, routes and analytics stay on the phone, and Community says there's no server. To turn on accounts, sync and Community:
 
-- A production Supabase project; `supabase link` then `supabase db push` (all migrations, including PostGIS).
-- `supabase functions deploy route delete-account`; `supabase secrets set ORS_API_KEY=…`.
-- A custom SMTP provider for sign-in codes (Supabase's built-in sender is meant for testing).
-- The nightly tombstone purge (DATABASE.md §7b) and backups (MAPS_ROUTING_AND_COSTS.md §6).
+1. **Create a project** at supabase.com (free plan is enough for testing). Pick a region near your riders (for Bangladesh, Singapore or Mumbai). Write down the **database password** you choose.
+2. **Repository settings** (Settings › Secrets and variables › Actions):
+   - Secret `SUPABASE_ACCESS_TOKEN`: create one at supabase.com/dashboard/account/tokens.
+   - Secret `SUPABASE_DB_PASSWORD`: the password from step 1.
+   - Variable `SUPABASE_PROJECT_REF`: the id in the project's URL (Project Settings › General › Project ID).
+   - Optional secret `ORS_API_KEY` (openrouteservice), only if you want `ROUTING_PROVIDER=goti`.
+3. **Actions › Deploy backend › Run workflow** (`.github/workflows/backend.yml`). It links the project, applies every migration (tables, security rules, PostGIS, the photo bucket), pushes the sign-in email settings from `supabase/config.toml` (6-digit codes and GOTI's templates; if the CLI can't, the run warns and you paste `supabase/templates/*.html` under Authentication › Email Templates), and deploys the `route` and `delete-account` functions.
+4. **Variables for the app:** `SUPABASE_URL` = `https://<project-ref>.supabase.co`, `SUPABASE_PUBLISHABLE_KEY` = the publishable (anon) key from Project Settings › API Keys, and `PRIVACY_CONTACT`.
+5. **Run Release candidate** again (with `test_release` for phones). The new build has sign-up, sync and Community.
+
+Before many real users: a custom SMTP provider for sign-in codes (Supabase's built-in sender allows only a few emails an hour and is meant for testing), the nightly tombstone purge (DATABASE.md §7b) and backups (MAPS_ROUTING_AND_COSTS.md §6). Free projects pause after a week without activity.
 
 ## 3. Cut a release candidate
 

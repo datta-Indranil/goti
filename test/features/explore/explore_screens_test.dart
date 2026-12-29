@@ -19,8 +19,10 @@ import 'package:goti/files/file_exporter.dart';
 import 'package:goti/files/gpx.dart';
 import 'package:goti/gps/application/recorder_controller.dart';
 import 'package:goti/gps/data/location_source.dart';
+import 'package:goti/routing/application/place_search.dart';
 import 'package:goti/routing/application/route_planner.dart';
 import 'package:goti/routing/data/routes_repository.dart';
+import 'package:goti/routing/domain/places.dart';
 import 'package:goti/routing/domain/route_math.dart';
 import 'package:goti/routing/domain/route_models.dart';
 import 'package:goti/sync/sync_providers.dart';
@@ -32,6 +34,28 @@ import '../../helpers/test_database.dart';
 import '../data/data_screen_test.dart' show FakeExporter;
 
 /// Routes each gap instantly with a three-point line and 10 m of climb.
+class FakeGeocoder implements Geocoder {
+  final queries = <String>[];
+  GeoPoint? lastNear;
+
+  @override
+  Future<List<Place>> search(
+    String query, {
+    GeoPoint? near,
+    int limit = 8,
+  }) async {
+    queries.add(query);
+    lastNear = near;
+    return const [
+      Place(
+        name: 'Dhanmondi Lake',
+        detail: 'Dhanmondi, Dhaka, Bangladesh',
+        point: GeoPoint(23.746, 90.376),
+      ),
+    ];
+  }
+}
+
 class InstantEngine implements RoutingProvider {
   RoutingFailure? failWith;
 
@@ -92,17 +116,22 @@ void main() {
   late AppDatabase db;
   late MapStandIn map;
   late InstantEngine engine;
+  late FakeGeocoder geocoder;
   late FakeExporter exporter;
   late FakeLocationSource location;
   late FakeOfflineMaps offline;
 
   setUp(() {
     db = openTestDatabase();
-    map = MapStandIn(const [
-      GeoPoint(23.780, 90.410),
-      GeoPoint(23.790, 90.410),
-      GeoPoint(23.790, 90.425),
-    ]);
+    map = MapStandIn(
+      const [
+        GeoPoint(23.780, 90.410),
+        GeoPoint(23.790, 90.410),
+        GeoPoint(23.790, 90.425),
+      ],
+      const [GeoPoint(23.770, 90.400), GeoPoint(23.775, 90.405)],
+    );
+    geocoder = FakeGeocoder();
     engine = InstantEngine();
     exporter = FakeExporter();
     location = FakeLocationSource();
@@ -141,6 +170,7 @@ void main() {
         currentUserIdProvider.overrideWithValue(null),
         syncRemoteProvider.overrideWithValue(null),
         routingProviderProvider.overrideWithValue(engine),
+        geocoderProvider.overrideWithValue(geocoder),
         mapBuilderProvider.overrideWithValue(map.build),
         fileExporterProvider.overrideWithValue(exporter),
         locationSourceProvider.overrideWithValue(location),
@@ -178,7 +208,7 @@ void main() {
     await tester.pumpWidget(app('/explore/plan'));
     await settle(tester);
     expect(
-      find.textContaining('Tap the map to set your start'),
+      find.textContaining('Search for a place, tap the map'),
       findsOneWidget,
     );
     expect(find.text('Save route'), findsOneWidget);
@@ -206,7 +236,13 @@ void main() {
       isNull,
       reason: 'no saving without a name',
     );
-    await tester.enterText(find.byType(TextField), 'Office loop');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Office loop',
+    );
     await tester.pump();
     await tester.tap(find.text('Save'));
     await settle(tester);
@@ -258,6 +294,108 @@ void main() {
       findsOneWidget,
       reason: 'no climb data, no rating',
     );
+    await finish(tester);
+  });
+
+  testWidgets('search a place or coordinates, then place, move and remove '
+      'points exactly', (tester) async {
+    useSurfaceTall(tester);
+    await tester.pumpWidget(app('/explore/plan'));
+    await settle(tester);
+    final search = find.byType(TextField).first;
+
+    // A name: results appear after a pause in typing, nearest the map first.
+    await tester.tap(search);
+    await tester.pump();
+    expect(find.text('Your location'), findsOneWidget);
+    await tester.enterText(search, 'dhanmondi');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(geocoder.queries, isEmpty, reason: 'waits for a pause in typing');
+    await tester.pump(PlaceSearch.debounce);
+    await settle(tester);
+    expect(geocoder.queries, ['dhanmondi']);
+    expect(geocoder.lastNear, isNotNull, reason: 'ranked near the map');
+    expect(find.text('Dhanmondi, Dhaka, Bangladesh'), findsOneWidget);
+    expect(find.textContaining('Search by Photon'), findsOneWidget);
+    await tester.tap(find.text('Dhanmondi Lake'));
+    await settle(tester);
+    expect(find.text('map: 0 lines, 0 dashed, 1 markers'), findsOneWidget);
+    expect(find.text('fit: 23.746,90.376'), findsOneWidget);
+    expect(find.text('Dhanmondi Lake'), findsOneWidget, reason: 'point list');
+    expect(find.text('Start'), findsOneWidget);
+
+    // Coordinates are read on the device, no search request.
+    await tester.tap(search);
+    await tester.enterText(search, '23.79, 90.41');
+    await tester.pump();
+    expect(find.text('23.79000, 90.41000'), findsOneWidget);
+    await tester.tap(find.text('23.79000, 90.41000'));
+    await settle(tester);
+    expect(geocoder.queries, ['dhanmondi']);
+    expect(find.text('map: 1 lines, 0 dashed, 2 markers'), findsOneWidget);
+    expect(find.text('Finish'), findsOneWidget);
+
+    // Exactly under the cross-hair: taps can't add stray points meanwhile.
+    await tester.tap(find.byTooltip('Place a point exactly'));
+    await tester.pump();
+    expect(find.text('Add point here'), findsOneWidget);
+    expect(find.text('Tap map'), findsNothing);
+    await tester.tap(find.text('Pan map'));
+    await tester.tap(find.text('Add point here'));
+    await settle(tester);
+    expect(find.text('map: 2 lines, 0 dashed, 3 markers'), findsOneWidget);
+    expect(find.text('23.77000, 90.40000'), findsOneWidget);
+
+    // Move the middle point: the camera goes to it, both legs are redone.
+    await tester.tap(find.byTooltip('Move point 2'));
+    await tester.pump();
+    expect(find.text('fit: 23.79,90.41'), findsOneWidget);
+    await tester.tap(find.text('Pan map'));
+    await tester.tap(find.text('Move point 2 here'));
+    await settle(tester);
+    expect(find.text('23.79000, 90.41000'), findsNothing);
+    expect(find.text('23.77500, 90.40500'), findsOneWidget);
+    expect(find.text('map: 2 lines, 0 dashed, 3 markers'), findsOneWidget);
+
+    // Remove the start: the next point becomes the start.
+    await tester.tap(find.byTooltip('Remove point 1'));
+    await settle(tester);
+    expect(find.text('Dhanmondi Lake'), findsNothing);
+    expect(find.text('map: 1 lines, 0 dashed, 2 markers'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('start from my location after a tap, or explain why not', (
+    tester,
+  ) async {
+    useSurfaceTall(tester);
+    await tester.pumpWidget(app('/explore/plan'));
+    await settle(tester);
+    expect(location.previewListens, 0, reason: 'nothing before the user asks');
+
+    await tester.tap(find.text('Start from my location'));
+    await tester.pump();
+    expect(find.text('Finding your position…'), findsOneWidget);
+    await settle(tester);
+    location.emit(
+      const GpsFix(
+        timestampMs: 0,
+        latitude: 23.81,
+        longitude: 90.41,
+        horizontalAccuracy: 8,
+      ),
+    );
+    await settle(tester);
+    expect(find.text('My location'), findsOneWidget);
+    expect(find.text('map: 0 lines, 0 dashed, 1 markers'), findsOneWidget);
+    expect(find.text('fit: 23.81,90.41'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Start over'));
+    await settle(tester);
+    location.access = LocationAccess.denied;
+    await tester.tap(find.text('Start from my location'));
+    await settle(tester);
+    expect(find.text('Location permission was declined.'), findsOneWidget);
     await finish(tester);
   });
 
